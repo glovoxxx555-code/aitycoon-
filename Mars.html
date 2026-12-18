@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mars Shelter: Last Colony</title>
+<script src="https://telegram.org"></script>
+<script src="https://adsgram.ai"></script>
+<style>
+  :root {
+    --bg: #080a10;
+    --panel: #111622;
+    --panel-card: #182032;
+    --border: #26314a;
+    --accent: #ff5722;
+    --cyan: #00e5ff;
+    --green: #00e676;
+    --gold: #ffd740;
+    --red: #ff1744;
+    --text: #f0f4f8;
+    --muted: #8b9bb4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ГЛАВНОЕ МЕНЮ */
+  .screen {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at 50% 25%, #2a1215 0%, #080a10 75%);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    text-align: center;
+  }
+  .screen.hidden { display: none; }
+  .logo-badge {
+    background: rgba(255, 87, 34, 0.15);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+  .game-title {
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    line-height: 1.1;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    background: linear-gradient(180deg, #ffffff 20%, #ff8a65 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .game-sub {
+    color: var(--muted);
+    font-size: 13px;
+    max-width: 300px;
+    margin-bottom: 24px;
+    line-height: 1.4;
+  }
+  .menu-stats {
+    background: rgba(24, 32, 50, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 18px;
+    margin-bottom: 24px;
+    width: 100%;
+    max-width: 320px;
+    font-size: 12px;
+    color: var(--cyan);
+  }
+  .menu-btn {
+    width: 100%;
+    max-width: 320px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .menu-btn:active { transform: scale(0.98); }
+  .menu-btn.primary { background: linear-gradient(135deg, #ff6e40, #d84315); color: #fff; box-shadow: 0 4px 15px rgba(255, 87, 34, 0.4); }
+  .menu-btn.secondary { background: var(--panel-card); color: var(--text); border: 1px solid var(--border); }
+
+  /* МОДАЛЬНЫЕ ОКНА (Офлайн доход / Сейвы) */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.82);
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    width: 100%;
+    max-width: 340px;
+    text-align: center;
+  }
+  .modal-box h3 { font-size: 18px; margin-bottom: 8px; color: var(--cyan); }
+  .modal-box p { font-size: 13px; color: var(--muted); margin-bottom: 14px; line-height: 1.4; }
+  .save-textarea {
+    width: 100%;
+    height: 70px;
+    background: #080a10;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--green);
+    font-family: monospace;
+    font-size: 10px;
+    padding: 8px;
+    margin-bottom: 10px;
+    resize: none;
+  }
+
+  /* ВЕРХНЯЯ ПАНЕЛЬ ИГРЫ */
+  .top-hud {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 6px 8px;
+    z-index: 10;
+  }
+  .hud-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 11px;
+  }
+  .hud-day { font-weight: 700; color: var(--gold); }
+  .hud-controls button {
+    background: var(--panel-card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    margin-left: 4px;
+    cursor: pointer;
+  }
+  .res-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  .res-item {
+    background: var(--panel-card);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 4px 2px;
+    text-align: center;
+  }
+  .res-lbl { font-size: 9px; color: var(--muted); }
+  .res-num { font-size: 12px; font-weight: 800; }
+  .res-diff { font-size: 9px; color: var(--green); }
+  .res-diff.bad { color: var(--red); }
+
+  /* CANVAS */
+  .canvas-area {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  .crisis-alert {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    background: rgba(183, 28, 28, 0.95);
+    border: 1px solid #ff8a80;
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 15;
+    animation: shake 0.5s infinite alternate;
+  }
+  @keyframes shake { from { transform: translateX(-2px); } to { transform: translateX(2px); } }
+
+  /* НИЖНЯЯ ПАНЕЛЬ */
+  .dock {
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    padding: 8px;
+    height: 45vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .nav-btn {
+    background: var(--panel-card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 7px 2px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .nav-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .scroll-area { flex: 1; overflow-y: auto; padding-right: 2px; }
+  .pane { display: none; }
+  .pane.active { display: block; }
+
+  .item-card {
+    background: var(--panel-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+    margin-bottom: 7px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .item-meta h4 { font-size: 13px; margin-bottom: 2px; }
+  .item-meta p { font-size: 11px; color: var(--muted); line-height: 1.25; }
+  .act-btn {
+    background: linear-gradient(135deg, #ff6e40, #ff3d00);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 88px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .act-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .act-btn.ad { background: linear-gradient(135deg, #00b0ff, #0277bd); }
+  .act-btn.stars { background: linear-gradient(135deg, #ffd740, #ff8f00); color: #111; }
+
+  .log-box {
+    background: #090c14;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    height: 85px;
+    overflow-y: auto;
+    font-family: monospace;
+    font-size: 11px;
+    color: #90caf9;
+    margin-bottom: 8px;
+  }
+
+  .toast {
+    position: fixed;
+    top: 55px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--cyan);
+    color: #050811;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 800;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+  <!-- 1. ГЛАВНОЕ МЕНЮ -->
+  <div class="screen" id="mainMenu">
+    <div class="logo-badge">SCI-FI SURVIVAL SIMULATOR</div>
+    <h1 class="game-title">Mars Shelter:<br>Last Colony</h1>
+    <p class="game-sub">Постройте автономную подземную станцию, защитите колонистов от метеоритов и исследуйте красную планету.</p>
+    
+    <div class="menu-stats" id="menuSaveInfo">
+      Загрузка данных колонии...
+    </div>
+
+    <button class="menu-btn primary" id="btnContinue" onclick="startGame(false)">▶️ ПРОДОЛЖИТЬ ИГРУ</button>
+    <button class="menu-btn secondary" onclick="confirmNewGame()">🆕 НОВАЯ КОЛОНИЯ</button>
+    <button class="menu-btn secondary" onclick="openSaveModal()">💾 СОХРАНЕНИЯ И ПЕРЕНОС</button>
+  </div>
+
+  <!-- МОДАЛКА ОФЛАЙН ДОХОДА -->
+  <div class="modal-overlay" id="offlineModal">
+    <div class="modal-box">
+      <h3>🛰️ Отчёт автономных систем</h3>
+      <p id="offlineText">Пока вас не было, станция добыла ресурсы.</p>
+      <button class="menu-btn primary" style="margin-bottom:8px;" onclick="AdManager.showReward('double_offline')">📺 Забрать x2 (Реклама)</button>
+      <button class="menu-btn secondary" onclick="claimOffline(1)">Забрать обычно</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА СОХРАНЕНИЙ -->
+  <div class="modal-overlay" id="saveModal">
+    <div class="modal-box">
+      <h3>💾 Управление сейвами</h3>
+      <p>Скопируйте код сохранения, чтобы не потерять прогресс, или вставьте код с другого устройства.</p>
+      <textarea class="save-textarea" id="saveCodeBox"></textarea>
+      <button class="menu-btn primary" style="padding:10px; font-size:13px;" onclick="copySaveCode()">📋 Скопировать код</button>
+      <button class="menu-btn secondary" style="padding:10px; font-size:13px;" onclick="importSaveCode()">📥 Загрузить из поля</button>
+      <button class="menu-btn secondary" style="padding:8px; font-size:12px;" onclick="closeSaveModal()">Закрыть</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Уведомление</div>
+
+  <!-- 2. ИГРОВОЙ ИНТЕРФЕЙС -->
+  <div class="top-hud">
+    <div class="hud-header">
+      <span class="hud-day" id="hudDay">СОЛ 1 • 08:00</span>
+      <div class="hud-controls">
+        <button onclick="toggleSound()" id="btnSound">🔊 Звук</button>
+        <button onclick="saveGame(true)">💾 Сейв</button>
+        <button onclick="returnToMenu()">🏠 Меню</button>
+      </div>
+    </div>
+    <div class="res-grid">
+      <div class="res-item">
+        <div class="res-lbl">⚙️ Титан</div>
+        <div class="res-num" id="v-titan">150</div>
+        <div class="res-diff" id="r-titan">+3/с</div>
+      </div>
+      <div class="res-item">
+        <div class="res-lbl">⚡ Энергия</div>
+        <div class="res-num" id="v-energy">80</div>
+        <div class="res-diff" id="r-energy">+2/с</div>
+      </div>
+      <div class="res-item">
+        <div class="res-lbl">🫧 Кислород</div>
+        <div class="res-num" id="v-o2">80</div>
+        <div class="res-diff" id="r-o2">+2/с</div>
+      </div>
+      <div class="res-item">
+        <div class="res-lbl">🌱 Еда</div>
+        <div class="res-num" id="v-food">60</div>
+        <div class="res-diff" id="r-food">+1/с</div>
+      </div>
+      <div class="res-item">
+        <div class="res-lbl">🧑‍🚀 Люди</div>
+        <div class="res-num" id="v-pop">4/6</div>
+        <div class="res-diff" id="r-pop">+20%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas-area">
+    <canvas id="gameCanvas"></canvas>
+    <div class="crisis-alert" id="crisisBox">
+      <div style="font-size:11px; font-weight:700;">⚠️ МЕТЕОРИТНЫЙ ШТОРМ! Станция повреждена!</div>
+      <button class="act-btn" style="background:#fff; color:#b71c1c; min-width:85px;" onclick="AdManager.showReward('fix_crisis')">📺 Ремонт (AD)</button>
+    </div>
+  </div>
+
+  <!-- НИЖНЯЯ ПАНЕЛЬ УПРАВЛЕНИЯ -->
+  <div class="dock">
+    <div class="nav-tabs">
+      <button class="nav-btn active" onclick="openTab('build', this)">🏗️ Отсеки</button>
+      <button class="nav-btn" onclick="openTab('crew', this)">🧑‍🚀 Экипаж</button>
+      <button class="nav-btn" onclick="openTab('expedition', this)">🚀 Вылазки</button>
+      <button class="nav-btn" onclick="openTab('shop', this)">📡 Снабжение</button>
+    </div>
+
+    <div class="scroll-area">
+      <!-- ВКЛАДКА 1: ОТСЕКИ -->
+      <div id="pane-build" class="pane active">
+        <div class="item-card">
+          <div class="item-meta">
+            <h4>⛏️ Бур титана (Ур. <span id="lvl-mine">1</span>)</h4>
+            <p>Добыча металла для строительства: +<span id="prod-mine">3</span>/с</p>
+          </div>
+          <button class="act-btn" id="btn-mine" onclick="upgradeRoom('mine')">Улучшить<br><span id="cost-mine">50</span> ⚙️</button>
+        </div>
+        <div class="item-card">
+          <div class="item-meta">
+            <h4>⚡ Ядерный реактор (Ур. <span id="lvl-reactor">1</span>)</h4>
+            <p>Энергия для систем и турелей: +<span id="prod-reactor">4</span>⚡/с</p>
+          </div>
+          <button class="act-btn" id="btn-reactor" onclick="upgradeRoom('reactor')">Улучшить<br><span id="cost-reactor">60</span> ⚙️</button>
+        </div>
+        <div class="item-card">
+          <div class="item-meta">
+            <h4>🫧 Генератор O₂ (Ур. <span id="lvl-oxygen">1</span>)</h4>
+            <p>Кислород для экипажа: +<span id="prod-oxygen">3</span>🫧/с</p>
+          </div>
+          <button class="act-btn" id="btn-oxygen" onclick="upgradeRoom('oxygen')">Улучшить<br><span id="cost-oxygen">75</span> ⚙️</button>
+        </div>
+        <div class="item-card">
+          <div class="item-meta">
+            <h4>🌱 Гидропоника (Ур. <span id="lvl-farm">1</span>)</h4>
+            <p>Провизия для колонистов: +<span id="prod-farm">2</span>🌱/с</p>
+          </div>
+          <button class="act-btn" id="btn-farm" onclick="upgradeRoom('farm')">Улучшить<br><span id="cost-farm">90</span> ⚙️</button>
+        </div>
+        <div class="item-card">
+          <div class="item-meta">
+            <h4>🔫 Лазерное ПВО (Ур. <span id="lvl-turret">1</span>)</h4>
+            <p>Шанс сбить метеорит в небе: <span id="prod-turret">35</span>%</p>
+          </div>
+          <button class="act-btn" id="btn-turret" onclick="upgradeRoom('turret')">Улучшить<br><span id="cost-turret">120</span> ⚙️</button>
+        </div>
+      </div>
+
+      <!-- ВКЛАДКА 2: ЭКИПАЖ -->
+      <div id="pane-crew" class="pane">
+        <div class="item-card">
+          <div class="item-meta">
+            <h4>🏢 Жилой модуль (Мест: <span id="maxPopText">6</span>)</h4>
+            <p>Расширяет вместимость станции на +2 колониста.</p>
+          </div>
+          <button class="act-btn" id="btn-quarters" onclick="upgradeQuarters()">Расширить<br><span id="cost-quarters">150</span> ⚙️</button>
+        </div>
+        <div class="item-card">
+          <div class="item-meta">
+            <h4>🧑‍🚀 Вызвать колониста с орбиты</h4>
+            <p>Каждый житель даёт +5% ко всей добыче (нужны 🫧 и 🌱).</p>
+          </div>
+          <button class="act-btn" id="btn-hire" onclick="hireColonist()">Нанять<br><span id="cost-hire">100</span> 🌱</button>
+        </div>
+        <div id="crewList"></div>
+      </div>
+
+      <!-- ВКЛАДКА 3: ЭКСПЕДИЦИИ -->
+      <div id="pane-expedition" class="pane">
+        <div class="log-box" id="expLog">Шлюз готов. Выберите цель для разведки поверхности Марса.</div>
+        <div class="item-card">
+          <div class="item-meta">
+            <h4>🏜️ Кратер Езеро (30 сек)</h4>
+            <p>Лёгкая вылазка. Награда: титан и образцы грунта.</p>
+          </div>
+          <button class="act-btn" id="btn-exp" onclick="startExpedition()">Отправить<br>25⚡ 25🫧</button>
+        </div>
+        <div class="item-card" id="expAdCard" style="display:none;">
+          <div class="item-meta">
+            <h4>🛰️ Спутниковая связь (x2 лут)</h4>
+            <p>Мгновенно вернуть группу с двойной добычей.</p>
+          </div>
+          <button class="act-btn ad" onclick="AdManager.showReward('finish_exp')">📺 Ускорить</button>
+        </div>
+      </div>
+
+      <!-- ВКЛАДКА 4: СНАБЖЕНИЕ И ДОНАТ -->
+      <div id="pane-shop" class="pane">
+        <div class="item-card">
+          <div class="item-meta">
+            <h4>⚡ Оверклок станции x2</h4>
+            <p id="boostLabel">Удваивает добычу всех отсеков на 3 минуты.</p>
+          </div>
+          <button class="act-btn ad" onclick="AdManager.showReward('x2_boost')">📺 Включить</button>
+        </div>
+        <div class="item-card">
+          <div class="item-meta">
+            <h4>📦 Грузовой зонд с Земли</h4>
+            <p>Сбрасывает контейнер с титаном, энергией и кислородом.</p>
+          </div>
+          <button class="act-btn ad" onclick="AdManager.showReward('supply_drop')">📺 Сбросить</button>
+        </div>
+        <div class="item-card">
+          <div class="item-meta">
+            <h4>⭐ Квантовый реактор (Stars)</h4>
+            <p>Навсегда даёт +50% ко всем ресурсам и авто-починку.</p>
+          </div>
+          <button class="act-btn stars" onclick="StarsManager.buy('quantum_pack')">50 Stars</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ==========================================
+  // 1. ЗВУКОВОЙ СИНТЕЗАТОР (Web Audio API)
+  // ==========================================
+  const SoundFX = {
+    enabled: true,
+    ctx: null,
+    play(type) {
+      if (!this.enabled) return;
+      if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      const now = this.ctx.currentTime;
+
+      if (type === 'click') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.start(now); osc.stop(now + 0.08);
+      } else if (type === 'upgrade') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(750, now + 0.18);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.start(now); osc.stop(now + 0.18);
+      } else if (type === 'laser') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(900, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.15);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now); osc.stop(now + 0.15);
+      }
+    }
+  };
+
+  function toggleSound() {
+    SoundFX.enabled = !SoundFX.enabled;
+    document.getElementById('btnSound').textContent = SoundFX.enabled ? '🔊 Звук' : '🔇 Выкл';
+  }
+
+  // ==========================================
+  // 2. РЕКЛАМА ADSGRAM (Unit ID: 66366) И STARS
+  // ==========================================
+  const tg = window.Telegram?.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  const AdManager = {
+    controller: null,
+    init() {
+      if (window.Adsgram) {
+        this.controller = window.Adsgram.init({ blockId: "66366" });
+      }
+    },
+    showReward(action) {
+      SoundFX.play('click');
+      if (this.controller) {
+        this.controller.show().then(() => this.applyReward(action))
+          .catch(() => {
+            showToast("Тест-режим: награда начислена!");
+            this.applyReward(action);
+          });
+      } else {
+        showToast("Симуляция рекламы: награда начислена!");
+        this.applyReward(action);
+      }
+    },
+    applyReward(action) {
+      SoundFX.play('upgrade');
+      if (action === 'x2_boost') {
+        state.boostEnd = Date.now() + 180000;
+        showToast("⚡ Оверклок x2 включён на 3 минуты!");
+      } else if (action === 'supply_drop') {
+        const amt = 200 + state.rooms.mine.lvl * 90;
+        state.titan += amt; state.energy += 120; state.o2 += 120;
+        showToast(`📦 Сброшено +${amt} титана и припасы!`);
+      } else if (action === 'finish_exp' && state.expActive) {
+        finishExpedition(true);
+      } else if (action === 'fix_crisis') {
+        state.crisis = false;
+        document.getElementById('crisisBox').style.display = 'none';
+                showToast("🛠️ Пробоина заделана!");
+      } else if (action === 'double_offline') {
+        claimOffline(2);
+      }
+      saveGame(); updateUI();
+    }
+  };
+
+  const StarsManager = {
+    buy(packId) {
+      SoundFX.play('click');
+      showToast("⭐ Оплата через Telegram Stars подключается на следующем шаге (Cloudflare Worker)!");
+    }
+  };
+
+  // ==========================================
+  // 3. СОСТОЯНИЕ ИГРЫ И СОХРАНЕНИЯ
+  // ==========================================
+  const SAVE_KEY = 'mars_shelter_v2_save';
+  const NAMES = ['Алекс', 'Елена', 'Марк', 'Кира', 'Дэвид', 'Айдар', 'София', 'Лиам', 'Тимур', 'Нова'];
+  const ROLES = ['Инженер', 'Биолог', 'Геолог', 'Пилот'];
+
+  function defaultState() {
+    return {
+      titan: 150, energy: 80, o2: 80, food: 60,
+      solTime: 0,
+      maxPop: 6,
+      quartersCost: 150,
+      crew: [
+        { name: 'Алекс', role: 'Инженер', color: '#00e5ff' },
+        { name: 'Елена', role: 'Биолог', color: '#00e676' },
+        { name: 'Айдар', role: 'Геолог', color: '#ffd740' },
+        { name: 'Кира', role: 'Пилот', color: '#ff80ab' }
+      ],
+      rooms: {
+        mine: { lvl: 1, baseCost: 50, baseProd: 3 },
+        reactor: { lvl: 1, baseCost: 60, baseProd: 4 },
+        oxygen: { lvl: 1, baseCost: 75, baseProd: 3.5 },
+        farm: { lvl: 1, baseCost: 90, baseProd: 2.5 },
+        turret: { lvl: 1, baseCost: 120, baseProd: 35 }
+      },
+      boostEnd: 0,
+      crisis: false,
+      expActive: false,
+      expEnd: 0,
+      lastSave: Date.now()
+    };
+  }
+
+  let state = defaultState();
+  let gameRunning = false;
+  let pendingOffline = { titan: 0, secs: 0 };
+
+  function loadFromStorage() {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    try {
+      const parsed = JSON.parse(raw);
+      state = { ...defaultState(), ...parsed };
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function saveGame(notify = false) {
+    state.lastSave = Date.now();
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    if (notify) showToast("💾 Прогресс сохранён!");
+  }
+
+  function initMenu() {
+    const hasSave = loadFromStorage();
+    const info = document.getElementById('menuSaveInfo');
+    const btnCont = document.getElementById('btnContinue');
+    if (hasSave) {
+      const sol = Math.floor(state.solTime / 60) + 1;
+      info.innerHTML = `Активная база: <b>СОЛ ${sol}</b> • Колонистов: <b>${state.crew.length}</b> • Титан: <b>${Math.floor(state.titan)}</b>`;
+      btnCont.style.display = 'block';
+    } else {
+      info.textContent = "Нет сохранённой базы. Начните новую колонизацию!";
+      btnCont.style.display = 'none';
+    }
+  }
+
+  function startGame(isNew) {
+    SoundFX.play('upgrade');
+    if (isNew) {
+      state = defaultState();
+      saveGame();
+    } else {
+      const diffSec = Math.min(28800, Math.floor((Date.now() - state.lastSave) / 1000));
+      if (diffSec > 60) {
+        const earned = Math.floor(diffSec * getProd('mine') * 0.5);
+        if (earned > 10) {
+          pendingOffline = { titan: earned, secs: diffSec };
+          document.getElementById('offlineText').innerHTML = `Вы отсутствовали <b>${Math.floor(diffSec / 60)} мин.</b><br>Автоматические буры добыли: <b>+${earned} ⚙️ титана</b>.`;
+          document.getElementById('offlineModal').classList.add('open');
+        }
+      }
+    }
+    document.getElementById('mainMenu').classList.add('hidden');
+    gameRunning = true;
+    resizeCanvas();
+    updateUI();
+  }
+
+  function confirmNewGame() {
+    if (localStorage.getItem(SAVE_KEY)) {
+      if (!confirm("Начать заново? Текущий прогресс будет перезаписан.")) return;
+    }
+    startGame(true);
+  }
+
+  function returnToMenu() {
+    saveGame();
+    gameRunning = false;
+    initMenu();
+    document.getElementById('mainMenu').classList.remove('hidden');
+  }
+
+  function claimOffline(mult) {
+    state.titan += pendingOffline.titan * mult;
+    document.getElementById('offlineModal').classList.remove('open');
+    showToast(`Получено +${pendingOffline.titan * mult} ⚙️ титана!`);
+    saveGame(); updateUI();
+  }
+
+  function openSaveModal() {
+    loadFromStorage();
+    document.getElementById('saveCodeBox').value = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+    document.getElementById('saveModal').classList.add('open');
+  }
+  function closeSaveModal() { document.getElementById('saveModal').classList.remove('open'); }
+  function copySaveCode() {
+    const box = document.getElementById('saveCodeBox');
+    box.select();
+    navigator.clipboard?.writeText(box.value);
+    showToast("📋 Код скопирован в буфер!");
+  }
+  function importSaveCode() {
+    try {
+      const code = document.getElementById('saveCodeBox').value.trim();
+      const decoded = JSON.parse(decodeURIComponent(escape(atob(code))));
+      if (decoded && decoded.rooms) {
+        state = { ...defaultState(), ...decoded };
+        saveGame();
+        initMenu();
+        closeSaveModal();
+        showToast("✅ Сохранение успешно загружено!");
+      }
+    } catch (e) { showToast("❌ Неверный код сохранения!"); }
+  }
+
+  // ==========================================
+  // 4. ИГРОВАЯ МЕХАНИКА
+  // ==========================================
+  function getCost(key) {
+    const r = state.rooms[key];
+    return Math.floor(r.baseCost * Math.pow(1.48, r.lvl - 1));
+  }
+
+  function getProd(key) {
+    if (key === 'turret') return Math.min(90, 35 + (state.rooms.turret.lvl - 1) * 8);
+    const r = state.rooms[key];
+    const crewBonus = 1 + (state.crew.length * 0.05);
+    const boost = Date.now() < state.boostEnd ? 2 : 1;
+    const crisisPenalty = state.crisis ? 0.35 : 1;
+    return +(r.baseProd * r.lvl * crewBonus * boost * crisisPenalty).toFixed(1);
+  }
+
+  function upgradeRoom(key) {
+    const cost = getCost(key);
+    if (state.titan >= cost) {
+      state.titan -= cost;
+      state.rooms[key].lvl++;
+      SoundFX.play('upgrade');
+      showToast(`Отсек улучшен до Ур.${state.rooms[key].lvl}!`);
+      saveGame(); updateUI();
+    }
+  }
+
+  function upgradeQuarters() {
+    if (state.titan >= state.quartersCost) {
+      state.titan -= state.quartersCost;
+      state.maxPop += 2;
+      state.quartersCost = Math.floor(state.quartersCost * 1.7);
+      SoundFX.play('upgrade');
+      showToast(`Жилой модуль расширен до ${state.maxPop} мест!`);
+      saveGame(); updateUI();
+    }
+  }
+
+  function hireColonist() {
+    const cost = 80 + state.crew.length * 40;
+    if (state.crew.length >= state.maxPop) { showToast("Нет свободных мест в жилом модуле!"); return; }
+    if (state.food < cost) { showToast("Недостаточно еды для найма!"); return; }
+    state.food -= cost;
+    const name = NAMES[Math.floor(Math.random() * NAMES.length)];
+    const role = ROLES[Math.floor(Math.random() * ROLES.length)];
+    const colors = ['#00e5ff', '#ffd740', '#00e676', '#ff80ab', '#b388ff'];
+    state.crew.push({ name, role, color: colors[state.crew.length % colors.length] });
+    SoundFX.play('upgrade');
+    showToast(`🧑‍🚀 Прибыл колонист: ${name} (${role})!`);
+    saveGame(); updateUI();
+  }
+
+  function startExpedition() {
+    if (state.expActive) return;
+    if (state.energy < 25 || state.o2 < 25) { showToast("Нужно 25⚡ и 25🫧 для выхода!"); return; }
+    state.energy -= 25; state.o2 -= 25;
+    state.expActive = true;
+    state.expEnd = Date.now() + 30000;
+    SoundFX.play('click');
+    addLog("🚀 Шлюз открыт. Разведчик вышел в кратер Езеро...");
+    document.getElementById('expAdCard').style.display = 'flex';
+    updateUI();
+  }
+
+  function finishExpedition(isDouble) {
+    state.expActive = false;
+    document.getElementById('expAdCard').style.display = 'none';
+    const reward = (140 + state.rooms.mine.lvl * 75) * (isDouble ? 2 : 1);
+    state.titan += reward;
+    SoundFX.play('upgrade');
+    addLog(`✅ Разведчик вернулся! Добыча: +${reward} ⚙️ титана.`);
+    showToast(`🚀 Вылазка завершена: +${reward} ⚙️!`);
+    saveGame(); updateUI();
+  }
+
+  function addLog(msg) {
+    const box = document.getElementById('expLog');
+    box.innerHTML = `<div>> ${msg}</div>` + box.innerHTML;
+  }
+
+  function openTab(id, btn) {
+    SoundFX.play('click');
+    document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('pane-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  function updateUI() {
+    const sol = Math.floor(state.solTime / 60) + 1;
+    const hour = String(Math.floor((state.solTime % 60) * 0.4)).padStart(2, '0');
+    document.getElementById('hudDay').textContent = `СОЛ ${sol} • ${hour}:00`;
+
+    const o2Use = +(state.crew.length * 0.4).toFixed(1);
+    const foodUse = +(state.crew.length * 0.3).toFixed(1);
+    const netO2 = +(getProd('oxygen') - o2Use).toFixed(1);
+    const netFood = +(getProd('farm') - foodUse).toFixed(1);
+
+    document.getElementById('v-titan').textContent = Math.floor(state.titan);
+    document.getElementById('v-energy').textContent = Math.floor(state.energy);
+    document.getElementById('v-o2').textContent = Math.floor(state.o2);
+    document.getElementById('v-food').textContent = Math.floor(state.food);
+    document.getElementById('v-pop').textContent = `${state.crew.length}/${state.maxPop}`;
+
+    document.getElementById('r-titan').textContent = `+${getProd('mine')}/с`;
+    document.getElementById('r-energy').textContent = `+${getProd('reactor')}/с`;
+    
+    const rO2 = document.getElementById('r-o2');
+    rO2.textContent = (netO2 >= 0 ? '+' : '') + netO2 + '/с';
+    rO2.className = 'res-diff' + (netO2 < 0 ? ' bad' : '');
+
+    const rFood = document.getElementById('r-food');
+    rFood.textContent = (netFood >= 0 ? '+' : '') + netFood + '/с';
+    rFood.className = 'res-diff' + (netFood < 0 ? ' bad' : '');
+
+    document.getElementById('r-pop').textContent = `+${state.crew.length * 5}%`;
+
+    ['mine', 'reactor', 'oxygen', 'farm', 'turret'].forEach(k => {
+      const c = getCost(k);
+      document.getElementById('lvl-' + k).textContent = state.rooms[k].lvl;
+      document.getElementById('prod-' + k).textContent = getProd(k);
+      document.getElementById('cost-' + k).textContent = c;
+      document.getElementById('btn-' + k).disabled = state.titan < c;
+    });
+
+    document.getElementById('maxPopText').textContent = state.maxPop;
+    document.getElementById('cost-quarters').textContent = state.quartersCost;
+    document.getElementById('btn-quarters').disabled = state.titan < state.quartersCost;
+
+    const hireCost = 80 + state.crew.length * 40;
+    document.getElementById('cost-hire').textContent = hireCost;
+    document.getElementById('btn-hire').disabled = state.food < hireCost || state.crew.length >= state.maxPop;
+
+    document.getElementById('crewList').innerHTML = state.crew.map(c =>
+      `<div class="item-card" style="padding:6px 10px;">
+        <div class="item-meta"><h4>🧑‍🚀 ${c.name}</h4><p>Специализация: ${c.role}</p></div>
+        <span style="color:${c.color}; font-size:11px; font-weight:700;">АКТИВЕН</span>
+      </div>`
+    ).join('');
+
+    const btnExp = document.getElementById('btn-exp');
+    if (state.expActive) {
+      const left = Math.max(0, Math.ceil((state.expEnd - Date.now()) / 1000));
+      btnExp.disabled = true;
+      btnExp.innerHTML = `В пути...<br>${left} сек`;
+    } else {
+      btnExp.disabled = false;
+      btnExp.innerHTML = `Отправить<br>25⚡ 25🫧`;
+    }
+
+    const bLbl = document.getElementById('boostLabel');
+    if (Date.now() < state.boostEnd) {
+      bLbl.textContent = `🔥 АКТИВЕН! Осталось: ${Math.ceil((state.boostEnd - Date.now()) / 1000)} сек.`;
+      bLbl.style.color = '#00e5ff';
+    } else {
+      bLbl.textContent = "Удваивает добычу всех отсеков на 3 минуты.";
+      bLbl.style.color = '#8b9bb4';
+    }
+  }
+
+  let meteors = [];
+  let lasers = [];
+
+  setInterval(() => {
+    if (!gameRunning) return;
+    state.solTime++;
+
+    const o2Use = state.crew.length * 0.4;
+    const foodUse = state.crew.length * 0.3;
+
+    state.titan += getProd('mine');
+    state.energy += getProd('reactor');
+    state.o2 = Math.max(0, state.o2 + getProd('oxygen') - o2Use);
+    state.food = Math.max(0, state.food + getProd('farm') - foodUse);
+
+    if (state.expActive) {
+      if (Date.now() >= state.expEnd) finishExpedition(false);
+      else if (Math.random() < 0.25) {
+        const logs = ["Сканер нашёл залежи титана...", "Пылевая буря на горизонте.", "Собраны образцы марсианского льда."];
+        addLog(logs[Math.floor(Math.random() * logs.length)]);
+      }
+    }
+
+    if (Math.random() < 0.04) {
+      meteors.push({ x: Math.random() * (canvas.width - 40) + 20, y: 0, speed: 2.2 });
+    }
+
+    if (state.solTime % 5 === 0) saveGame();
+    updateUI();
+  }, 1000);
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  let walkPositions = [40, 120, 200, 80, 160, 240, 90, 190];
+  let walkDirs = [1, -1, 1, -1, 1, -1, 1, -1];
+
+  function resizeCanvas() {
+    canvas.width = canvas.parentElement.clientWidth;
+    canvas.height = canvas.parentElement.clientHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function render(time) {
+    if (gameRunning) {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const skyH = h * 0.30;
+      const sky = ctx.createLinearGradient(0, 0, 0, skyH);
+      sky.addColorStop(0, '#070913');
+      sky.addColorStop(0.65, '#3b1519');
+      sky.addColorStop(1, '#94311c');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, skyH);
+
+      ctx.fillStyle = '#fff';
+      for (let i = 0; i < 22; i++) ctx.fillRect((i * 89) % w, (i * 31) % (skyH * 0.6), 1.5, 1.5);
+
+      ctx.beginPath();
+      ctx.arc(w * 0.45, skyH, 40, Math.PI, 0);
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.16)';
+      ctx.fill();
+      ctx.strokeStyle = '#00e5ff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const tx = w * 0.75;
+      ctx.fillStyle = '#546e7a';
+      ctx.fillRect(tx - 8, skyH - 18, 16, 18);
+      ctx.fillStyle = '#ffd740';
+      ctx.beginPath(); ctx.arc(tx, skyH - 20, 6, 0, Math.PI * 2); ctx.fill();
+
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        m.y += m.speed;
+        m.x -= 0.4;
+
+        ctx.fillStyle = '#ff5722';
+        ctx.beginPath(); ctx.arc(m.x, m.y, 6, 0, Math.PI * 2); ctx.fill();
+
+        if (m.y > skyH * 0.45 && !m.checked) {
+          m.checked = true;
+          if (Math.random() * 100 < getProd('turret')) {
+            lasers.push({ x1: tx, y1: skyH - 20, x2: m.x, y2: m.y, life: 12 });
+            SoundFX.play('laser');
+            meteors.splice(i, 1);
+            continue;
+          }
+        }
+
+        if (m.y >= skyH) {
+          meteors.splice(i, 1);
+          if (!state.crisis) {
+            state.crisis = true;
+            document.getElementById('crisisBox').style.display = 'flex';
+          }
+        }
+      }
+
+      for (let i = lasers.length - 1; i >= 0; i--) {
+        const l = lasers[i];
+        ctx.strokeStyle = '#00e5ff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke();
+        l.life--;
+        if (l.life <= 0) lasers.splice(i, 1);
+      }
+
+      ctx.fillStyle = '#180e10';
+      ctx.fillRect(0, skyH, w, h - skyH);
+
+      const pad = 12, gap = 8;
+      const rw = (w - pad * 2 - gap) / 2;
+      const rh = (h - skyH - pad * 2 - gap) / 2;
+      const roomsUI = [
+        { k: 'mine', t: 'БУР ТИТАНА', c: '#ff7043', x: 0, y: 0 },
+        { k: 'reactor', t: 'РЕАКТОР', c: '#ffd740', x: 1, y: 0 },
+        { k: 'oxygen', t: 'ГЕНЕРАТОР O₂', c: '#00e5ff', x: 0, y: 1 },
+        { k: 'farm', t: 'ГИДРОПОНИКА', c: '#00e676', x: 1, y: 1 }
+      ];
+
+      roomsUI.forEach(r => {
+        const rx = pad + r.x * (rw + gap);
+        const ry = skyH + pad + r.y * (rh + gap);
+        ctx.fillStyle = state.crisis ? '#2c0d11' : '#121826';
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.strokeStyle = state.crisis ? '#ff1744' : r.c;
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(rx, ry, rw, rh);
+
+        ctx.fillStyle = r.c;
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText(`${r.t} [Ур.${state.rooms[r.k].lvl}]`, rx + 7, ry + 14);
+      });
+
+      state.crew.forEach((c, idx) => {
+        walkPositions[idx] = (walkPositions[idx] || 50) + (walkDirs[idx] || 1) * 0.5;
+        if (walkPositions[idx] > w - 25) walkDirs[idx] = -1;
+        if (walkPositions[idx] < 25) walkDirs[idx] = 1;
+
+        const floor = idx % 2;
+        const fy = skyH + pad + floor * (rh + gap) + rh - 5;
+        const cx = walkPositions[idx];
+
+        ctx.fillStyle = c.color;
+        ctx.fillRect(cx - 3, fy - 13, 6, 9);
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(cx, fy - 16, 3.5, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+    requestAnimationFrame(render);
+  }
+
+  AdManager.init();
+  initMenu();
+  requestAnimationFrame(render);
+</script>
+</body>
+</html>

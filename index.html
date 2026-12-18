@@ -4,8 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>AI Startup Tycoon</title>
-    <script src="https://telegram.org"></script>
-    <script src="https://adsgram.ai"></script>
+    <script>
+        [
+            "https://" + "telegram.org/js/telegram-web-app.js",
+            "https://" + "sad.adsgram.ai/js/sad.min.js"
+        ].forEach(function(src) {
+            var s = document.createElement("script");
+            s.src = src;
+            document.head.appendChild(s);
+        });
+    </script>
     <style>
         * {
             box-sizing: border-box;
@@ -212,21 +220,24 @@
 <div class="shop" id="shop"></div>
 
 <script>
-    const ADSGRAM_BLOCK_ID = "1234";
-    const BOT_USERNAME = "your_bot_username";
+    const ADSGRAM_BLOCK_ID = "66366";
+    const BOT_USERNAME = "ai_clicker_kz_bot";
 
-    const tg = window.Telegram?.WebApp;
-    if (tg) {
-        tg.ready();
-        tg.expand();
-        tg.setHeaderColor('#1e293b');
-        tg.setBackgroundColor('#0f172a');
-    }
-
+    let tg = null;
     let AdController = null;
-    if (window.Adsgram) {
-        AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
-    }
+
+    window.addEventListener("load", () => {
+        tg = window.Telegram?.WebApp;
+        if (tg) {
+            tg.ready();
+            tg.expand();
+            tg.setHeaderColor('#1e293b');
+            tg.setBackgroundColor('#0f172a');
+        }
+        if (window.Adsgram) {
+            AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+        }
+    });
 
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     function playTone(freq, duration = 0.06) {
@@ -415,6 +426,9 @@
     });
 
     document.getElementById("ad-boost-btn").addEventListener("click", () => {
+        if (!AdController && window.Adsgram) {
+            AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+        }
         if (AdController) {
             AdController.show().then(() => {
                 boostSeconds = 120;
@@ -430,10 +444,10 @@
     });
 
     document.getElementById("invite-btn").addEventListener("click", () => {
-        const shareUrl = `https://t.me{BOT_USERNAME}`;
+        const shareUrl = "https://" + "t.me/" + BOT_USERNAME + "/Play";
         const shareText = encodeURIComponent("Зацени кликер про ИИ-стартап! Попробуй обогнать мой доход ⚡");
         if (tg) {
-            tg.openTelegramLink(`https://t.me{encodeURIComponent(shareUrl)}&text=${shareText}`);
+            tg.openTelegramLink("https://" + "t.me/share/url?url=" + encodeURIComponent(shareUrl) + "&text=" + shareText);
         }
         state.tokens += 500;
         state.totalEarned += 500;

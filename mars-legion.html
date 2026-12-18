@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mars Colony 3D: Legion</title>
+<script>
+  [
+    'https:/' + '/telegram.org/js/telegram-web-app.js',
+    'https:/' + '/sad.adsgram.ai/js/sad.min.js',
+    'https:/' + '/cdnjs.' + 'cloudflare.com' + '/ajax/libs/three.js/r128/three.min.js'
+  ].forEach(u => document.write('<scr'+'ipt src="'+u+'"></scr'+'ipt>'));
+</script>
+<style>
+  :root {
+    --bg: #07090f; --panel: rgba(13, 18, 30, 0.94); --card: rgba(22, 31, 50, 0.96);
+    --border: rgba(0, 229, 255, 0.28); --accent: #ff5722; --cyan: #00e5ff;
+    --green: #00e676; --gold: #ffd740; --text: #f0f4f8; --muted: #8b9bb4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; overflow: hidden; height: 100vh; }
+  #scene3d { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; touch-action: none; }
+
+  .overlay { position: fixed; inset: 0; z-index: 100; background: radial-gradient(circle at 50% 25%, rgba(48, 16, 20, 0.88), rgba(7, 9, 15, 0.97)); backdrop-filter: blur(6px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+  .overlay.hidden { display: none; }
+  .badge { background: rgba(0, 229, 255, 0.15); border: 1px solid var(--cyan); color: var(--cyan); padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; letter-spacing: 1px; margin-bottom: 10px; }
+  .title { font-size: 30px; font-weight: 900; text-transform: uppercase; line-height: 1.1; margin-bottom: 8px; background: linear-gradient(180deg, #fff, #ff7043); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .subtitle { font-size: 13px; color: var(--muted); max-width: 310px; margin-bottom: 18px; line-height: 1.4; }
+  .box-info { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; width: 100%; max-width: 320px; font-size: 12px; color: var(--cyan); margin-bottom: 16px; }
+  .m-btn { width: 100%; max-width: 320px; padding: 13px; border-radius: 12px; border: none; font-size: 14px; font-weight: 800; margin-bottom: 9px; cursor: pointer; }
+  .m-btn.play { background: linear-gradient(135deg, #ff6e40, #d84315); color: #fff; box-shadow: 0 4px 18px rgba(255, 87, 34, 0.45); }
+  .m-btn.sec { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+
+  .set-row { display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; width: 100%; max-width: 320px; margin-bottom: 8px; font-size: 13px; }
+  .set-toggle { background: var(--cyan); color: #050811; border: none; border-radius: 8px; padding: 5px 12px; font-weight: 800; font-size: 12px; cursor: pointer; }
+
+  .hud-top { position: fixed; top: 0; left: 0; right: 0; z-index: 20; padding: 8px; pointer-events: none; }
+  .hud-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; pointer-events: auto; }
+  .pill-stat { background: var(--panel); border: 1px solid var(--border); padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 800; color: var(--gold); }
+  .hud-btns button { background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 5px 9px; border-radius: 8px; font-size: 11px; margin-left: 4px; cursor: pointer; }
+  .res-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; pointer-events: auto; }
+  .res-cell { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 5px 3px; text-align: center; }
+  .res-cell span { display: block; font-size: 9px; color: var(--muted); }
+  .res-cell b { font-size: 13px; }
+  .res-cell small { font-size: 9px; color: var(--green); display: block; }
+
+  .quest-strip { position: fixed; top: 92px; left: 8px; right: 8px; z-index: 20; background: var(--panel); border: 1px solid rgba(255, 215, 64, 0.45); border-radius: 10px; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; }
+  .quest-strip div { font-size: 11px; }
+  .quest-strip b { color: var(--gold); font-size: 10px; display: block; }
+  .btn-q { background: var(--gold); color: #111; border: none; border-radius: 7px; padding: 5px 10px; font-size: 11px; font-weight: 800; cursor: pointer; }
+  .btn-q:disabled { opacity: 0.4; }
+
+  .cam-pad { position: fixed; right: 10px; top: 150px; z-index: 20; display: flex; flex-direction: column; gap: 6px; }
+  .cam-pad button { width: 36px; height: 36px; border-radius: 50%; background: var(--panel); border: 1px solid var(--border); color: var(--cyan); font-size: 16px; font-weight: 800; cursor: pointer; }
+
+  .dock { position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; background: var(--panel); border-top: 1px solid var(--border); border-radius: 16px 16px 0 0; padding: 8px 8px 10px; max-height: 41vh; display: flex; flex-direction: column; }
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 8px; }
+  .tab { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 7px 1px; border-radius: 8px; font-size: 10px; font-weight: 800; cursor: pointer; }
+  .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .scroll { overflow-y: auto; flex: 1; }
+  .pane { display: none; }
+  .pane.active { display: block; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card h4 { font-size: 12px; margin-bottom: 2px; }
+  .card p { font-size: 10px; color: var(--muted); line-height: 1.25; }
+  .btn { background: linear-gradient(135deg, #ff6e40, #e64a19); color: #fff; border: none; border-radius: 8px; padding: 7px 9px; font-size: 11px; font-weight: 800; min-width: 84px; cursor: pointer; text-align: center; }
+  .btn:disabled { opacity: 0.4; }
+  .btn.ad { background: linear-gradient(135deg, #00b0ff, #0277bd); }
+  .btn.stars { background: linear-gradient(135deg, #ffd740, #ff8f00); color: #111; }
+  .btn.craft { background: linear-gradient(135deg, #ab47bc, #7b1fa2); }
+
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 95; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal.open { display: flex; }
+  .modal-card { background: #101624; border: 1px solid var(--cyan); border-radius: 16px; padding: 16px; width: 100%; max-width: 340px; }
+  .modal-card h3 { font-size: 16px; color: var(--cyan); margin-bottom: 10px; text-align: center; }
+
+  .toast { position: fixed; top: 145px; left: 50%; transform: translateX(-50%); background: var(--cyan); color: #050811; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 800; z-index: 120; opacity: 0; pointer-events: none; transition: opacity 0.25s; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<canvas id="scene3d"></canvas>
+
+<div class="overlay" id="menuScreen">
+  <div class="badge">3D SCI-FI SURVIVAL RPG</div>
+  <h1 class="title">Mars Colony 3D:<br>Legion</h1>
+  <p class="subtitle">Развивайте 3D-аванпост, крафтите плазменное оружие и экзоскелеты, штурмуйте аномалии Марса и защищайте стены.</p>
+  <div class="box-info" id="menuStatus">Синхронизация орбитального канала...</div>
+  <button class="m-btn play" id="btnContinue" onclick="startGame(false)">▶️ ПРОДОЛЖИТЬ ИГРУ</button>
+  <button class="m-btn sec" onclick="startGame(true)">🆕 НОВАЯ КОЛОНИЯ</button>
+  <button class="m-btn sec" onclick="openSettings()">⚙️ НАСТРОЙКИ</button>
+  <button class="m-btn sec" onclick="openSaveModal()">💾 СОХРАНЕНИЯ / ПЕРЕНОС</button>
+</div>
+
+<div class="overlay hidden" id="settingsScreen">
+  <h2 class="title" style="font-size:24px; margin-bottom:16px;">⚙️ Настройки игры</h2>
+  <div class="set-row"><span>🔊 Звуковые эффекты</span><button class="set-toggle" id="setAudioBtn" onclick="toggleSetting('audio')">ВКЛ</button></div>
+  <div class="set-row"><span>📳 Вибрация (Haptic)</span><button class="set-toggle" id="setVibroBtn" onclick="toggleSetting('vibro')">ВКЛ</button></div>
+  <div class="set-row"><span>✨ Качество 3D (Тени/Свет)</span><button class="set-toggle" id="setQualBtn" onclick="toggleSetting('highQual')">ВЫСОКОЕ</button></div>
+  <div class="set-row"><span>🔄 Автовращение камеры</span><button class="set-toggle" id="setRotBtn" onclick="toggleSetting('autoRot')">ВКЛ</button></div>
+  <button class="m-btn play" style="margin-top:14px;" onclick="closeSettings()">✔️ ПРИМЕНИТЬ И НАЗАД</button>
+</div>
+
+<div class="modal" id="saveModal">
+  <div class="modal-card">
+    <h3>💾 Код сохранения прогресса</h3>
+    <textarea id="saveArea" style="width:100%; height:70px; background:#07090f; color:#00e676; border:1px solid #26314a; border-radius:8px; padding:6px; font-size:10px; margin-bottom:10px;"></textarea>
+    <button class="m-btn play" style="padding:10px;" onclick="copySave()">📋 Скопировать код</button>
+    <button class="m-btn sec" style="padding:10px;" onclick="importSave()">📥 Загрузить из текста</button>
+    <button class="m-btn sec" style="padding:8px;" onclick="document.getElementById('saveModal').classList.remove('open')">Закрыть</button>
+  </div>
+</div>
+
+<div class="modal" id="slotModal">
+  <div class="modal-card">
+    <h3 id="slotTitle">🏗️ Сектор застройки</h3>
+    <div id="slotOptions"></div>
+    <button class="m-btn sec" style="padding:9px; margin-top:6px;" onclick="document.getElementById('slotModal').classList.remove('open')">Закрыть</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">Готово!</div>
+
+<div class="hud-top">
+  <div class="hud-head">
+    <div class="pill-stat" id="hudInfo">СОЛ 1 • БМ: 10 • ЩИТ: 100%</div>
+    <div class="hud-btns">
+      <button onclick="openSettings()">⚙️</button>
+      <button onclick="saveGame(true)">💾</button>
+      <button onclick="goHome()">🏠</button>
+    </div>
+  </div>
+  <div class="res-grid">
+    <div class="res-cell"><span>⚙️ Титан</span><b id="vTitan">250</b><small id="pTitan">+2/с</small></div>
+    <div class="res-cell"><span>⚡ Энергия</span><b id="vEnergy">120</b><small id="pEnergy">+2/с</small></div>
+    <div class="res-cell"><span>💎 Кристаллы</span><b id="vCrys">6</b><small>Тапай в 3D!</small></div>
+    <div class="res-cell"><span>⚔️ Мощь (БМ)</span><b id="vPower">10</b><small id="vRank">Новобранец</small></div>
+  </div>
+</div>
+
+<div class="quest-strip">
+  <div><b>🎯 ДИРЕКТИВА КОМАНДОВАНИЯ</b><span id="qText">Постройте 2 модуля на 3D-базе (0/2)</span></div>
+  <button class="btn-q" id="btnQuest" onclick="claimQuest()" disabled>Награда</button>
+</div>
+
+<div class="cam-pad">
+  <button onclick="zoomCam(-3)">+</button>
+  <button onclick="zoomCam(3)">−</button>
+  <button onclick="resetCam()">⟲</button>
+</div>
+
+<div class="dock">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('base', this)">🏗️ База</button>
+    <button class="tab" onclick="switchTab('craft', this)">⚒️ Крафт</button>
+    <button class="tab" onclick="switchTab('raid', this)">⚔️ Рейды</button>
+    <button class="tab" onclick="switchTab('wall', this)">🛡️ Стены</button>
+    <button class="tab" onclick="switchTab('shop', this)">📡 Шаттл</button>
+  </div>
+
+  <div class="scroll">
+    <div id="pane-base" class="pane active">
+      <div class="card"><div><h4>👆 Интерактивная 3D-стройка</h4><p>Нажимайте прямо на синие голографические площадки вокруг купола на 3D-карте, чтобы возводить и улучшать башни.</p></div></div>
+      <div id="baseBuildingsList"></div>
+    </div>
+
+    <div id="pane-craft" class="pane">
+      <div class="card">
+        <div><h4>🔫 Лазерный карабин (Ур. <span id="lvl-w1">0</span>)</h4><p>Базовое вооружение отряда. Даёт +12 ⚔️ БМ.</p></div>
+        <button class="btn craft" id="btn-w1" onclick="craftItem('w1')">Крафт<br>120⚙️ 2💎</button>
+      </div>
+      <div class="card">
+        <div><h4>🛡️ Скафандр «Марк-II» (Ур. <span id="lvl-a1">0</span>)</h4><p>Титановая броня. Даёт +15 ⚔️ БМ.</p></div>
+        <button class="btn craft" id="btn-a1" onclick="craftItem('a1')">Крафт<br>160⚙️ 3💎</button>
+      </div>
+      <div class="card">
+        <div><h4>🔥 Плазменный аннигилятор (Ур. <span id="lvl-w2">0</span>)</h4><p>Тяжёлая плазма. Даёт +35 ⚔️ БМ.</p></div>
+        <button class="btn craft" id="btn-w2" onclick="craftItem('w2')">Крафт<br>380⚙️ 6💎</button>
+      </div>
+      <div class="card">
+        <div><h4>🦾 Экзоскелет «Титан-Х» (Ур. <span id="lvl-a2">0</span>)</h4><p>Силовой каркас с энергощитом. Даёт +45 ⚔️ БМ.</p></div>
+        <button class="btn craft" id="btn-a2" onclick="craftItem('a2')">Крафт<br>500⚙️ 8💎</button>
+      </div>
+    </div>
+
+    <div id="pane-raid" class="pane">
+      <div class="card" id="activeRaidCard" style="display:none; border-color:#00e5ff;">
+        <div><h4 id="raidTitle">🚜 Отряд в рейде...</h4><p id="raidTimerText">Осталось: 25 сек.</p></div>
+        <button class="btn ad" onclick="AdManager.show('fast_raid')">📺 Ускорить x2</button>
+      </div>
+      <div class="card">
+        <div><h4>🏜️ 1. Каньон Маринер (Нужно: 10 ⚔️ БМ)</h4><p>Разведка руды. Награда: +220 ⚙️ и +3 💎 (20 сек).</p></div>
+        <button class="btn" id="btn-r1" onclick="startRaid(1, 10, 20, 220, 3)">В рейд<br>25⚡</button>
+      </div>
+      <div class="card">
+        <div><h4>🏚️ 2. Заброшенный бункер (Нужно: 35 ⚔️ БМ)</h4><p>Зачистка дронов. Награда: +550 ⚙️ и +7 💎 (30 сек).</p></div>
+        <button class="btn" id="btn-r2" onclick="startRaid(2, 35, 30, 550, 7)">Штурм<br>45⚡</button>
+      </div>
+      <div class="card">
+        <div><h4>🌋 3. Аномалия Олимп [БОСС] (Нужно: 85 ⚔️ БМ)</h4><p>Бой с Левиафаном. Награда: +1400 ⚙️ и +16 💎 (40 сек).</p></div>
+        <button class="btn" id="btn-r3" onclick="startRaid(3, 85, 40, 1400, 16)">Бой<br>70⚡</button>
+      </div>
+    </div>
+
+    <div id="pane-wall" class="pane">
+      <div class="card">
+        <div><h4>🧱 3D-Периметр стен (Ур. <span id="wLvl">1</span>)</h4><p>Увеличивает высоту и броню стен вокруг всей колонии.</p></div>
+        <button class="btn" id="btnWallUp" onclick="upgradeWall()">Улучшить<br><span id="wCost">150</span> ⚙️</button>
+      </div>
+      <div class="card">
+        <div><h4>🔧 Нано-ремонт периметра</h4><p>Восстанавливает прочность стен и купола до 100%.</p></div>
+        <button class="btn ad" onclick="AdManager.show('repair')">📺 Починить</button>
+      </div>
+    </div>
+
+    <div id="pane-shop" class="pane">
+      <div class="card">
+        <div><h4>🚀 Грузовой 3D-шаттл с орбиты</h4><p>Посадка корабля на базу: +350 ⚙️ титана и +4 💎!</p></div>
+        <button class="btn ad" onclick="AdManager.show('shuttle')">📺 Вызвать</button>
+      </div>
+      <div class="card">
+        <div><h4>⚡ Оверклок реакторов x2 (3 мин)</h4><p id="boostLabel">Удваивает добычу ресурсов всех 3D-модулей.</p></div>
+        <button class="btn ad" onclick="AdManager.show('boost')">📺 Включить</button>
+      </div>
+      <div class="card">
+        <div><h4>⭐ Набор «Легион Марса» (Stars)</h4><p>+3000 ⚙️, +30 💎 и легендарный +100 ⚔️ БМ к отряду!</p></div>
+        <button class="btn stars" onclick="buyStars()">50 Stars</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  const tg = window.Telegram?.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  let settings = { audio: true, vibro: true, highQual: true, autoRot: true };
+  try { settings = { ...settings, ...JSON.parse(localStorage.getItem('mars_3d_settings') || '{}') }; } catch (e) {}
+
+  const SFX = {
+    ctx: null,
+    play(type) {
+      if (settings.vibro && tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      if (!settings.audio) return;
+      if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.connect(g); g.connect(this.ctx.destination);
+      const t = this.ctx.currentTime;
+      if (type === 'build') {
+        o.type = 'triangle'; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(680, t + 0.2);
+        g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        o.start(t); o.stop(t + 0.2);
+      } else if (type === 'gem') {
+        o.type = 'sine'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(1400, t + 0.15);
+        g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        o.start(t); o.stop(t + 0.15);
+      } else if (type === 'laser') {
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(920, t); o.frequency.exponentialRampToValueAtTime(130, t + 0.16);
+        g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        o.start(t); o.stop(t + 0.16);
+      } else if (type === 'shuttle') {
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(115, t); o.frequency.linearRampToValueAtTime(60, t + 0.65);
+        g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+        o.start(t); o.stop(t + 0.65);
+      }
+    }
+  };
+
+  function syncSettingsUI() {
+    document.getElementById('setAudioBtn').textContent = settings.audio ? 'ВКЛ' : 'ВЫКЛ';
+    document.getElementById('setVibroBtn').textContent = settings.vibro ? 'ВКЛ' : 'ВЫКЛ';
+    document.getElementById('setQualBtn').textContent = settings.highQual ? 'ВЫСОКОЕ' : 'НИЗКОЕ';
+    document.getElementById('setRotBtn').textContent = settings.autoRot ? 'ВКЛ' : 'ВЫКЛ';
+    if (typeof renderer !== 'undefined') {
+      renderer.shadowMap.enabled = settings.highQual;
+      renderer.setPixelRatio(settings.highQual ? Math.min(window.devicePixelRatio, 2) : 1);
+    }
+  }
+  function toggleSetting(key) {
+    settings[key] = !settings[key];
+    localStorage.setItem('mars_3d_settings', JSON.stringify(settings));
+    syncSettingsUI(); SFX.play('build');
+  }
+  function openSettings() { syncSettingsUI(); document.getElementById('settingsScreen').classList.remove('hidden'); }
+  function closeSettings() { document.getElementById('settingsScreen').classList.add('hidden'); }
+
+  const AdManager = {
+    ctrl: null,
+    init() { if (window.Adsgram) this.ctrl = window.Adsgram.init({ blockId: "66366" }); },
+    show(act) {
+      if (this.ctrl) {
+        this.ctrl.show().then(() => this.grant(act)).catch(() => { showToast("Тест-режим: награда начислена!"); this.grant(act); });
+      } else {
+        showToast("Симуляция рекламы: награда начислена!"); this.grant(act);
+      }
+    },
+    grant(act) {
+      if (act === 'shuttle') {
+        launchShuttleAnim();
+        const tBonus = 350 + state.sol * 50;
+        state.titan += tBonus; state.energy += 150; state.crystals += 4;
+        showToast(`🚀 Шаттл привёз +${tBonus}⚙️ и +4💎!`);
+      } else if (act === 'boost') {
+        state.boostEnd = Date.now() + 180000;
+        SFX.play('build'); showToast("⚡ Оверклок x2 включён на 3 минуты!");
+      } else if (act === 'fast_raid' && state.raid) {
+        finishRaid(true);
+      } else if (act === 'repair') {
+        state.hp = 100; SFX.play('build'); showToast("🔧 Стены и купол починены на 100%!");
+      }
+      saveGame(); updateUI();
+    }
+  };
+  function buyStars() { showToast("⭐ Оплату за Telegram Stars подключим следующим шагом!"); }
+
+  const SAVE_KEY = 'mars_legion_3d_save';
+  const MODULES = {
+    mine: { name: '⛏️ Бур титана', cost: 80, prod: 4, color: 0xff7043, desc: '+4 ⚙️ титана/сек' },
+    reactor: { name: '⚡ Термо-реактор', cost: 100, prod: 5, color: 0xffd740, desc: '+5 ⚡ энергии/сек' },
+    turret: { name: '🔫 Лазер ПВО', cost: 130, prod: 1, color: 0xff1744, desc: 'Сбивает метеориты и даёт +5 ⚔️ БМ' }
+  };
+  const CRAFT_RECIPES = {
+    w1: { name: 'Лазерный карабин', titan: 120, crys: 2, power: 12 },
+    a1: { name: 'Скафандр «Марк-II»', titan: 160, crys: 3, power: 15 },
+    w2: { name: 'Плазменный аннигилятор', titan: 380, crys: 6, power: 35 },
+    a2: { name: 'Экзоскелет «Титан-Х»', titan: 500, crys: 8, power: 45 }
+  };
+  const QUESTS = [
+    { text: 'Постройте 2 модуля на 3D-базе', target: 2, val: () => Object.keys(state.slots).length, rT: 200, rC: 3 },
+    { text: 'Скрафтите оружие или броню во вкладке «Крафт»', target: 1, val: () => Object.values(state.gear).reduce((a, b) => a + b, 0), rT: 300, rC: 4 },
+    { text: 'Завершите 1 рейд во вкладке «Рейды»', target: 1, val: () => state.raidsDone, rT: 400, rC: 5 },
+    { text: 'Улучшите стены периметра до Ур. 2', target: 2, val: () => state.wallLvl, rT: 550, rC: 7 },
+    { text: 'Застройте все 6 секторов 3D-базы', target: 6, val: () => Object.keys(state.slots).length, rT: 1200, rC: 15 }
+  ];
+
+  function defaultState() {
+    return {
+      titan: 250, energy: 120, crystals: 6, sol: 1, ticks: 0, hp: 100, wallLvl: 1,
+      slots: {}, gear: { w1: 0, a1: 0, w2: 0, a2: 0 }, questIdx: 0, raidsDone: 0, boostEnd: 0, raid: null
+    };
+  }
+  let state = defaultState(), running = false;
+
+  function loadGame() {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    try { state = { ...defaultState(), ...JSON.parse(raw) }; return true; } catch (e) { return false; }
+  }
+  function saveGame(toast = false) {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    if (toast) showToast("💾 Прогресс сохранён!");
+  }
+  function initMenu() {
+    const has = loadGame(), st = document.getElementById('menuStatus'), btn = document.getElementById('btnContinue');
+    if (has) {
+      st.innerHTML = `СОЛ <b>${state.sol}</b> • Мощь: <b>${getPower()} ⚔️</b> • Титан: <b>${Math.floor(state.titan)}</b>`;
+      btn.style.display = 'block';
+    } else {
+      st.textContent = "Нет сохранённой колонии. Начните высадку!"; btn.style.display = 'none';
+    }
+  }
+  function startGame(isNew) {
+    if (isNew) { state = defaultState(); saveGame(); }
+    document.getElementById('menuScreen').classList.add('hidden');
+    running = true; rebuild3D(); updateUI(); SFX.play('build');
+  }
+  function goHome() { saveGame(); running = false; initMenu(); document.getElementById('menuScreen').classList.remove('hidden'); }
+  function openSaveModal() { loadGame(); document.getElementById('saveArea').value = btoa(unescape(encodeURIComponent(JSON.stringify(state)))); document.getElementById('saveModal').classList.add('open'); }
+  function copySave() { const el = document.getElementById('saveArea'); el.select(); navigator.clipboard?.writeText(el.value); showToast("📋 Код скопирован!"); }
+  function importSave() {
+    try {
+      const parsed = JSON.parse(decodeURIComponent(escape(atob(document.getElementById('saveArea').value.trim()))));
+      if (parsed && typeof parsed.titan === 'number') { state = { ...defaultState(), ...parsed }; saveGame(); initMenu(); document.getElementById('saveModal').classList.remove('open'); showToast("✅ Сейв загружен!"); }
+    } catch (e) { showToast("❌ Неверный код!"); }
+  }
+  const canvas = document.getElementById('scene3d');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x180a0d);
+  scene.fog = new THREE.FogExp2(0x281014, 0.017);
+
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+  let camAng = 0.7, camPitch = 0.65, camDist = 24;
+
+  function updateCam() {
+    camera.position.set(Math.sin(camAng) * Math.cos(camPitch) * camDist, Math.sin(camPitch) * camDist, Math.cos(camAng) * Math.cos(camPitch) * camDist);
+    camera.lookAt(0, 1, 0);
+  }
+  updateCam();
+  function zoomCam(d) { camDist = Math.max(12, Math.min(38, camDist + d)); updateCam(); }
+  function resetCam() { camAng = 0.7; camPitch = 0.65; camDist = 24; updateCam(); }
+
+  scene.add(new THREE.AmbientLight(0xffb399, 0.6));
+  const sun = new THREE.DirectionalLight(0xffe0b2, 1.25);
+  sun.position.set(18, 28, 14); sun.castShadow = true; scene.add(sun);
+
+  const ground = new THREE.Mesh(new THREE.CylinderGeometry(35, 35, 1, 32), new THREE.MeshStandardMaterial({ color: 0x7a2b1c, roughness: 0.9 }));
+  ground.position.y = -0.5; ground.receiveShadow = true; scene.add(ground);
+
+  const grid = new THREE.GridHelper(22, 11, 0x00e5ff, 0x3d1914);
+  grid.position.y = 0.02; scene.add(grid);
+
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x4e1910, roughness: 1 });
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2, r = 15 + (i % 3) * 3.5;
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1 + (i % 3) * 0.6, 0), rockMat);
+    rock.position.set(Math.cos(a) * r, 0.5, Math.sin(a) * r); scene.add(rock);
+  }
+
+  const coreBase = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, 1.2, 16), new THREE.MeshStandardMaterial({ color: 0x263238, metalness: 0.6 }));
+  coreBase.position.y = 0.6; scene.add(coreBase);
+
+  const domeMat = new THREE.MeshStandardMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.45, emissive: 0x004d66 });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(2.1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
+  dome.position.y = 1.1; scene.add(dome);
+
+  const wallsGrp = new THREE.Group(); scene.add(wallsGrp);
+  function drawWalls() {
+    while (wallsGrp.children.length) wallsGrp.remove(wallsGrp.children[0]);
+    const r = 9.6, h = 0.75 + state.wallLvl * 0.35;
+    const mat = new THREE.MeshStandardMaterial({ color: state.wallLvl >= 3 ? 0x00838f : 0x37474f, metalness: 0.6 });
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(3.9, h, 0.45), mat);
+      seg.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r); seg.rotation.y = -a + Math.PI / 2;
+      wallsGrp.add(seg);
+    }
+  }
+
+  const SLOTS = [[-5.2, -3.5], [0, -5.8], [5.2, -3.5], [-5.2, 3.5], [0, 5.8], [5.2, 3.5]];
+  const slotMeshes = [], bldGrp = new THREE.Group(), spinRings = [];
+  scene.add(bldGrp);
+
+  SLOTS.forEach((p, idx) => {
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.6, 0.15, 16), new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x006064 }));
+    pad.position.set(p[0], 0.08, p[1]); pad.userData = { idx }; scene.add(pad); slotMeshes.push(pad);
+  });
+
+  function rebuild3D() {
+    drawWalls();
+    domeMat.color.setHex(state.gear.a2 > 0 ? 0xd500f9 : (state.gear.a1 > 0 ? 0x00e676 : 0x00e5ff));
+    while (bldGrp.children.length) bldGrp.remove(bldGrp.children[0]);
+    spinRings.length = 0;
+    Object.entries(state.slots).forEach(([k, s]) => {
+      const idx = Number(k), [x, z] = SLOTS[idx], info = MODULES[s.type], h = 1.2 + s.lvl * 0.65;
+      const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, h, 12), new THREE.MeshStandardMaterial({ color: 0x1e2738, metalness: 0.5 }));
+      tower.position.set(x, h / 2 + 0.15, z); bldGrp.add(tower);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.12, 8, 20), new THREE.MeshStandardMaterial({ color: info.color, emissive: info.color }));
+      ring.rotation.x = Math.PI / 2; ring.position.set(x, h + 0.25, z); bldGrp.add(ring); spinRings.push(ring);
+    });
+  }
+
+  const rover = new THREE.Group();
+  const rHull = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.45, 0.78), new THREE.MeshStandardMaterial({ color: 0xffd740 }));
+  rHull.position.y = 0.4; rover.add(rHull);
+  const rGun = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.8), new THREE.MeshStandardMaterial({ color: 0x00e5ff }));
+  rGun.rotation.z = Math.PI / 2; rGun.position.set(0.4, 0.7, 0); rover.add(rGun);
+  scene.add(rover);
+
+  const shuttle = new THREE.Mesh(new THREE.ConeGeometry(1.1, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.7 }));
+  shuttle.visible = false; scene.add(shuttle);
+  let shuttleT = 0;
+  function launchShuttleAnim() { shuttle.visible = true; shuttleT = 160; SFX.play('shuttle'); }
+
+  const crysGrp = new THREE.Group(); scene.add(crysGrp);
+  function spawnCrystal() {
+    if (crysGrp.children.length >= 4) return;
+    const a = Math.random() * Math.PI * 2, r = 7 + Math.random() * 5;
+    const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00b0ff }));
+    c.position.set(Math.cos(a) * r, 0.7, Math.sin(a) * r); crysGrp.add(c);
+  }
+  const meteors = [], lasers = [], ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+  let drag = false, px = 0, py = 0, tDown = 0;
+
+  canvas.addEventListener('pointerdown', e => { drag = true; px = e.clientX; py = e.clientY; tDown = Date.now(); });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    camAng -= (e.clientX - px) * 0.008;
+    camPitch = Math.max(0.25, Math.min(1.35, camPitch + (e.clientY - py) * 0.006));
+    px = e.clientX; py = e.clientY; updateCam();
+  });
+  canvas.addEventListener('pointerup', e => { drag = false; if (Date.now() - tDown < 220) tap3D(e.clientX, e.clientY); });
+
+  function tap3D(x, y) {
+    ptr.x = (x / window.innerWidth) * 2 - 1; ptr.y = -(y / window.innerHeight) * 2 + 1;
+    ray.setFromCamera(ptr, camera);
+    const cHit = ray.intersectObjects(crysGrp.children);
+    if (cHit.length > 0) {
+      crysGrp.remove(cHit[0].object); state.crystals += 1; state.titan += 40;
+      SFX.play('gem'); showToast("💎 Кристалл собран (+1 💎, +40 ⚙️)!"); saveGame(); updateUI(); return;
+    }
+    const sHit = ray.intersectObjects(slotMeshes);
+    if (sHit.length > 0) openSlot(sHit[0].object.userData.idx);
+  }
+
+  function openSlot(idx) {
+    const modal = document.getElementById('slotModal'), title = document.getElementById('slotTitle'), box = document.getElementById('slotOptions');
+    const cur = state.slots[idx];
+    if (!cur) {
+      title.textContent = `🏗️ Сектор #${idx + 1}: Строительство`;
+      box.innerHTML = Object.entries(MODULES).map(([k, m]) => `<div class="card"><div><h4>${m.name}</h4><p>${m.desc}</p></div><button class="btn" ${state.titan < m.cost ? 'disabled' : ''} onclick="buildMod(${idx}, '${k}')">${m.cost} ⚙️</button></div>`).join('');
+    } else {
+      const m = MODULES[cur.type], upC = Math.floor(m.cost * Math.pow(1.6, cur.lvl));
+      title.textContent = `${m.name} [Ур. ${cur.lvl}]`;
+      box.innerHTML = `<div class="card"><div><h4>Улучшить до Ур. ${cur.lvl + 1}</h4><p>Увеличивает добычу и высоту 3D-башни</p></div><button class="btn" ${state.titan < upC ? 'disabled' : ''} onclick="upMod(${idx}, ${upC})">${upC} ⚙️</button></div>`;
+    }
+    modal.classList.add('open');
+  }
+
+  function buildMod(idx, type) {
+    const c = MODULES[type].cost; if (state.titan < c) return;
+    state.titan -= c; state.slots[idx] = { type, lvl: 1 };
+    document.getElementById('slotModal').classList.remove('open');
+    SFX.play('build'); rebuild3D(); saveGame(); updateUI(); showToast(`Построено: ${MODULES[type].name}!`);
+  }
+  function upMod(idx, c) {
+    if (state.titan < c) return;
+    state.titan -= c; state.slots[idx].lvl++;
+    document.getElementById('slotModal').classList.remove('open');
+    SFX.play('build'); rebuild3D(); saveGame(); updateUI(); showToast(`Улучшено до Ур.${state.slots[idx].lvl}!`);
+  }
+
+  function getPower() {
+    let bm = 10;
+    Object.entries(state.gear).forEach(([k, lvl]) => { bm += CRAFT_RECIPES[k].power * lvl; });
+    Object.values(state.slots).forEach(s => { if (s.type === 'turret') bm += s.lvl * 5; });
+    return bm;
+  }
+
+  function craftItem(key) {
+    const rec = CRAFT_RECIPES[key], lvl = state.gear[key];
+    const tCost = Math.floor(rec.titan * Math.pow(1.5, lvl)), cCost = rec.crys + lvl;
+    if (state.titan < tCost || state.crystals < cCost) return;
+    state.titan -= tCost; state.crystals -= cCost; state.gear[key]++;
+    SFX.play('build'); rebuild3D(); saveGame(); updateUI(); showToast(`⚒️ Скрафчено: ${rec.name} (Ур.${state.gear[key]})!`);
+  }
+
+  function startRaid(id, reqBm, sec, rTitan, rCrys) {
+    if (state.raid) return;
+    const eCost = id === 1 ? 25 : (id === 2 ? 45 : 70);
+    if (getPower() < reqBm) { showToast(`Нужна Мощь отряда от ${reqBm} ⚔️!`); return; }
+    if (state.energy < eCost) { showToast(`Нужно ${eCost} ⚡ энергии!`); return; }
+    state.energy -= eCost; state.raid = { id, end: Date.now() + sec * 1000, rTitan, rCrys };
+    SFX.play('build'); updateUI(); showToast("🚜 Отряд выехал в боевой рейд!");
+  }
+
+  function finishRaid(isDouble) {
+    if (!state.raid) return;
+    const mult = isDouble ? 2 : 1, tGain = state.raid.rTitan * mult, cGain = state.raid.rCrys * mult;
+    state.titan += tGain; state.crystals += cGain; state.raidsDone++; state.raid = null;
+    SFX.play('gem'); saveGame(); updateUI(); showToast(`🏆 Рейд завершён! +${tGain}⚙️ и +${cGain}💎!`);
+  }
+
+  function upgradeWall() {
+    const c = Math.floor(150 * Math.pow(1.7, state.wallLvl - 1)); if (state.titan < c) return;
+    state.titan -= c; state.wallLvl++; drawWalls(); SFX.play('build'); saveGame(); updateUI(); showToast(`🧱 Стены улучшены до Ур.${state.wallLvl}!`);
+  }
+
+  function claimQuest() {
+    const q = QUESTS[state.questIdx]; if (!q || q.val() < q.target) return;
+    state.titan += q.rT; state.crystals += q.rC; state.questIdx++;
+    SFX.play('gem'); saveGame(); updateUI(); showToast(`🎉 Награда: +${q.rT}⚙️ +${q.rC}💎!`);
+  }
+
+  function switchTab(id, btn) {
+    document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('pane-' + id).classList.add('active'); btn.classList.add('active');
+  }
+  function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); }
+
+  function getProd() {
+    let t = 2, e = 2, turrets = 0;
+    Object.values(state.slots).forEach(s => {
+      if (s.type === 'mine') t += 4 * s.lvl;
+      if (s.type === 'reactor') e += 5 * s.lvl;
+      if (s.type === 'turret') turrets += s.lvl;
+    });
+    const m = Date.now() < state.boostEnd ? 2 : 1;
+    return { t: t * m, e: e * m, turrets };
+  }
+
+  function updateUI() {
+    const p = getProd(), bm = getPower();
+    document.getElementById('hudInfo').textContent = `СОЛ ${state.sol} • БМ: ${bm} • ЩИТ: ${Math.floor(state.hp)}%`;
+    document.getElementById('vTitan').textContent = Math.floor(state.titan);
+    document.getElementById('vEnergy').textContent = Math.floor(state.energy);
+    document.getElementById('vCrys').textContent = state.crystals;
+    document.getElementById('vPower').textContent = bm;
+    document.getElementById('vRank').textContent = bm >= 100 ? 'Легион' : (bm >= 40 ? 'Ветеран' : 'Боец');
+    document.getElementById('pTitan').textContent = `+${p.t}/с`;
+    document.getElementById('pEnergy').textContent = `+${p.e}/с`;
+
+    const q = QUESTS[state.questIdx], bQ = document.getElementById('btnQuest');
+    if (q) {
+      const cur = Math.min(q.target, q.val());
+      document.getElementById('qText').textContent = `${q.text} (${cur}/${q.target})`;
+      bQ.disabled = cur < q.target; bQ.textContent = cur >= q.target ? `+${q.rT}⚙️` : 'В работе';
+    } else {
+      document.getElementById('qText').textContent = "Все директивы выполнены! Развивайте базу.";
+      bQ.disabled = true; bQ.textContent = "Готово";
+    }
+
+    document.getElementById('baseBuildingsList').innerHTML = Object.entries(state.slots).map(([idx, s]) => {
+      const m = MODULES[s.type], upC = Math.floor(m.cost * Math.pow(1.6, s.lvl));
+      return `<div class="card"><div><h4>${m.name} [Ур.${s.lvl}]</h4><p>Сектор #${Number(idx) + 1}</p></div><button class="btn" ${state.titan < upC ? 'disabled' : ''} onclick="upMod(${idx}, ${upC})">Апгрейд ${upC}⚙️</button></div>`;
+    }).join('');
+
+    Object.entries(CRAFT_RECIPES).forEach(([k, r]) => {
+      const lvl = state.gear[k], tC = Math.floor(r.titan * Math.pow(1.5, lvl)), cC = r.crys + lvl;
+      document.getElementById('lvl-' + k).textContent = lvl;
+      const b = document.getElementById('btn-' + k); b.innerHTML = `Крафт<br>${tC}⚙️ ${cC}💎`;
+      b.disabled = state.titan < tC || state.crystals < cC;
+    });
+
+    const rCard = document.getElementById('activeRaidCard');
+    if (state.raid) {
+      rCard.style.display = 'flex';
+      document.getElementById('raidTitle').textContent = `🚜 Отряд в рейде #${state.raid.id}...`;
+      document.getElementById('raidTimerText').textContent = `Возвращение через: ${Math.max(0, Math.ceil((state.raid.end - Date.now()) / 1000))} сек.`;
+    } else { rCard.style.display = 'none'; }
+    ['r1', 'r2', 'r3'].forEach(id => document.getElementById('btn-' + id).disabled = !!state.raid);
+
+    const wC = Math.floor(150 * Math.pow(1.7, state.wallLvl - 1));
+    document.getElementById('wLvl').textContent = state.wallLvl;
+    document.getElementById('wCost').textContent = wC;
+    document.getElementById('btnWallUp').disabled = state.titan < wC;
+  }
+
+  setInterval(() => {
+    if (!running) return;
+    state.ticks++; if (state.ticks % 60 === 0) state.sol++;
+    const p = getProd(); state.titan += p.t; state.energy += p.e;
+    if (state.raid && Date.now() >= state.raid.end) finishRaid(false);
+    if (Math.random() < 0.25) spawnCrystal();
+    if (Math.random() < 0.05) {
+      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.6, 0), new THREE.MeshStandardMaterial({ color: 0xff3d00, emissive: 0xdd2c00 }));
+      m.position.set((Math.random() - 0.5) * 14, 22, (Math.random() - 0.5) * 14);
+      scene.add(m); meteors.push(m);
+    }
+    if (state.ticks % 5 === 0) saveGame();
+    updateUI();
+  }, 1000);
+
+  let rAng = 0;
+  function animate(t) {
+    requestAnimationFrame(animate);
+    if (settings.autoRot && !drag) { camAng += 0.0018; updateCam(); }
+    spinRings.forEach(r => r.rotation.z += 0.03);
+    crysGrp.children.forEach(c => { c.rotation.y += 0.04; c.position.y = 0.7 + Math.sin(t * 0.004) * 0.15; });
+
+    rAng += state.raid ? 0.028 : 0.008;
+    const rad = state.raid ? 12.5 : 7.8;
+    rover.position.set(Math.cos(rAng) * rad, 0, Math.sin(rAng) * rad); rover.rotation.y = -rAng;
+
+    if (shuttleT > 0) {
+      shuttleT--;
+      shuttle.position.y = shuttleT > 80 ? 2 + (shuttleT - 80) * 0.35 : (shuttleT < 40 ? 2 + (40 - shuttleT) * 0.8 : 2);
+      if (shuttleT === 0) shuttle.visible = false;
+    }
+
+    const tCount = getProd().turrets;
+    for (let i = meteors.length - 1; i >= 0; i--) {
+      const m = meteors[i]; m.position.y -= 0.24; m.rotation.x += 0.1;
+      if (m.position.y < 11 && !m.hit && tCount > 0) {
+        m.hit = true;
+        if (Math.random() < Math.min(0.88, 0.35 + tCount * 0.12)) {
+          const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 3, 0), m.position.clone()]), new THREE.LineBasicMaterial({ color: 0x00e5ff }));
+          scene.add(line); lasers.push({ line, life: 12 });
+          SFX.play('laser'); scene.remove(m); meteors.splice(i, 1); continue;
+        }
+      }
+      if (m.position.y <= 0.5) {
+        scene.remove(m); meteors.splice(i, 1);
+        state.hp = Math.max(10, state.hp - Math.max(2, 11 - state.wallLvl * 2));
+      }
+    }
+    for (let i = lasers.length - 1; i >= 0; i--) {
+      if (--lasers[i].life <= 0) { scene.remove(lasers[i].line); lasers.splice(i, 1); }
+    }
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  AdManager.init(); syncSettingsUI(); initMenu(); animate(0);
+</script>
+</body>
+</html>

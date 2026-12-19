@@ -1021,13 +1021,13 @@
             }, 130);
 
             const gain = state.tapPower * turbo;
-            if (state.energy < gain) {
+            if (state.energy < 1) {
                 if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
                 return;
             }
 
             state.balance += gain;
-            state.energy -= gain;
+            state.energy -= 1;
             if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
             playTapSound();
 
@@ -1219,7 +1219,7 @@
 
         setInterval(function() {
             if (state.energy < state.maxEnergy) {
-                state.energy = Math.min(state.maxEnergy, state.energy + 2);
+                state.energy = Math.min(state.maxEnergy, state.energy + 5);
             }
             if (state.profitPerHour > 0) {
                 state.balance += state.profitPerHour / 3600;

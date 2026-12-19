@@ -873,7 +873,7 @@
                 const rows = await sbFetch("players?user_id=eq." + encodeURIComponent(String(user.id)));
                 if (rows && rows.length > 0) {
                     const cloudBal = Number(rows[0].balance) || 0;
-                    if (cloudBal > state.balance) {
+                    if (isFirstLoad && cloudBal > state.balance) {
                         const diff = Math.floor(cloudBal - state.balance);
                         state.balance = cloudBal;
                         renderStats();

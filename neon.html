@@ -919,13 +919,28 @@
                     const topRows = await sbFetch("players?select=season&order=season.desc&limit=1");
                     const globalSeason = (topRows && topRows.length > 0 && topRows[0].season) ? Number(topRows[0].season) : 1;
 
-                    if (state.season && state.season < globalSeason) {
-                        localStorage.removeItem("tycoon_v3_save");
-                        tg.showAlert("🏆 Начался новый сезон #" + globalSeason + "! Все балансы обнулены — врывайся в Топ!");
-                        location.reload();
-                        return;
+                                        if (savedData && state.season && state.season < globalSeason) {
+                        state.balance = 0;
+                        state.energy = 1000;
+                        state.maxEnergy = 1000;
+                        state.tapPower = 1;
+                        state.profitPerHour = 0;
+                        state.multitapLvl = 0;
+                        state.energyLvl = 0;
+                        state.totalTaps = 0;
+                        state.playSeconds = 0;
+                        state.refCount = 0;
+                        state.completedTasks = [];
+                        state.codeUsed = false;
+                        state.cards.forEach(function(c) { c.lvl = 0; });
+                        state.season = globalSeason;
+                        saveLocal();
+                        renderStats();
+                    } else {
+                        state.season = globalSeason;
+                        saveLocal();
                     }
-                    state.season = globalSeason;
+
 
                     if (rows && rows.length > 0) {
                         const cloudBal = Number(rows[0].balance) || 0;

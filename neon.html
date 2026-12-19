@@ -912,14 +912,14 @@
             return text ? JSON.parse(text) : null;
         }
 
-        async function syncWithCloud(isFirstLoad) {
+         async function syncWithCloud(isFirstLoad) {
             try {
                 const rows = await sbFetch("players?user_id=eq." + encodeURIComponent(String(user.id)));
                 if (isFirstLoad) {
                     const topRows = await sbFetch("players?select=season&order=season.desc&limit=1");
                     const globalSeason = (topRows && topRows.length > 0 && topRows[0].season) ? Number(topRows[0].season) : 1;
 
-                                        if (savedData && state.season && state.season < globalSeason) {
+                    if (savedData && state.season && state.season < globalSeason) {
                         state.balance = 0;
                         state.energy = 1000;
                         state.maxEnergy = 1000;
@@ -940,24 +940,19 @@
                         state.season = globalSeason;
                         saveLocal();
                     }
-
-
-                    if (rows && rows.length > 0) {
-                        const cloudBal = Number(rows[0].balance) || 0;
-                        if (cloudBal > state.balance) {
-                            const diff = Math.floor(cloudBal - state.balance);
-                            state.balance = cloudBal;
-                            renderStats();
-                            saveLocal();
-                            if (diff >= 1000) {
-                                tg.showAlert("🎉 Тебе начислено +" + diff.toLocaleString("ru-RU") + " монет!");
-                            }
-                        }
-                    }
                 }
 
-                if (rows && rows.length > 0 && rows[0].ref_count !== undefined) {
-                    state.refCount = Number(rows[0].ref_count) || 0;
+                if (rows && rows.length > 0) {
+                    if (rows[0].ref_count !== undefined) {
+                        state.refCount = Number(rows[0].ref_count) || 0;
+                    }
+                    const bonus = Number(rows[0].pending_bonus) || 0;
+                    if (bonus > 0) {
+                        state.balance += bonus;
+                        renderStats();
+                        saveLocal();
+                        tg.showAlert("🎁 Тебе начислен бонус от админа: +" + bonus.toLocaleString("ru-RU") + " монет!");
+                    }
                 }
 
                 await sbFetch("players", {
@@ -970,13 +965,14 @@
                         profit_per_hour: Math.floor(state.profitPerHour),
                         ref_code: myCode,
                         season: state.season || 1,
-                        ref_count: state.refCount || 0
+                        ref_count: state.refCount || 0,
+                        pending_bonus: 0
                     }
                 });
             } catch (e) {}
         }
 
-        function loadExternalScript(src, onload) {
+            function loadExternalScript(src, onload) {
             const s = document.createElement("script");
             s.src = src;
             s.onload = onload;
@@ -1509,7 +1505,7 @@
             document.getElementById("scr-admin").classList.add("active");
         }
 
-        async function adminSendCoins() {
+                async function adminSendCoins() {
             if (String(user.id) !== String(ADMIN_ID)) return;
             const targetCode = document.getElementById("adminTargetCode").value.trim().toUpperCase();
             const amount = Number(document.getElementById("adminBonusAmount").value);
@@ -1524,21 +1520,20 @@
                     return;
                 }
                 const target = rows[0];
-                const updatedBal = (Number(target.balance) || 0) + amount;
+                const newBonus = (Number(target.pending_bonus) || 0) + amount;
                 await sbFetch("players?user_id=eq." + encodeURIComponent(target.user_id), {
                     method: "PATCH",
-                    body: { balance: updatedBal }
+                    body: { pending_bonus: newBonus }
                 });
                 if (String(target.user_id) === String(user.id)) {
-                    state.balance = updatedBal;
-                    renderStats();
-                    saveLocal();
+                    await syncWithCloud(false);
                 }
                 tg.showAlert("✅ Начислено +" + amount.toLocaleString("ru-RU") + " монет игроку " + target.name + " (" + targetCode + ")!");
             } catch (e) {
                 tg.showAlert("Ошибка при начислении монет.");
             }
         }
+
 
         async function adminResetMe() {
             if (String(user.id) !== String(ADMIN_ID)) return;

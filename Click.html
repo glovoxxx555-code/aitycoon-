@@ -27,18 +27,16 @@
   .hud-btns { display: flex; gap: 5px; }
   .icon-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); width: 32px; height: 32px; border-radius: 50%; font-size: 14px; cursor: pointer; }
 
-  /* АНИМЕ-МАСКОТ (ИНТЕРАКТИВНЫЙ ПОМОЩНИК) */
-  .mascot-bar { background: linear-gradient(90deg, rgba(255, 61, 113, 0.16), rgba(0, 229, 255, 0.12)); border-bottom: 1px solid var(--border); padding: 6px 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
-  .mascot-ava { font-size: 30px; transition: transform 0.2s; }
-  .mascot-bar:active .mascot-ava { transform: scale(1.25) rotate(-8deg); }
+  .mascot-bar { background: linear-gradient(90deg, rgba(255, 61, 113, 0.2), rgba(0, 229, 255, 0.14)); border-bottom: 1px solid var(--border); padding: 6px 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .anime-portrait { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--accent); background: #1a1025; overflow: hidden; flex-shrink: 0; transition: transform 0.2s; box-shadow: 0 0 12px rgba(255, 61, 113, 0.4); }
+  .mascot-bar:active .anime-portrait { transform: scale(1.12); }
   .mascot-msg { font-size: 11px; color: #ff80ab; font-weight: 700; line-height: 1.25; }
-  .mascot-sub { font-size: 9px; color: var(--muted); }
+  .mascot-sub { font-size: 9px; color: var(--muted); margin-top: 2px; }
 
   .main { flex: 1; overflow-y: auto; padding: 10px 12px 72px; }
   .pane { display: none; }
   .pane.active { display: block; }
 
-  /* РУЛЕТКА */
   .roulette-box { position: relative; width: 100%; height: 92px; background: #0c0f1a; border: 2px solid var(--border); border-radius: 12px; overflow: hidden; margin: 8px 0 10px; }
   .pin { position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; background: var(--gold); transform: translateX(-50%); z-index: 10; box-shadow: 0 0 8px var(--gold); }
   .track { display: flex; height: 100%; align-items: center; }
@@ -62,7 +60,6 @@
   .card h4 { font-size: 13px; margin-bottom: 2px; }
   .card p { font-size: 11px; color: var(--muted); }
 
-  /* АРЕНА */
   .arena-stage { background: radial-gradient(circle at 50% 30%, #231938, #0d111c); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
   .fighters { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   .fighter { width: 44%; text-align: center; background: rgba(0,0,0,0.35); padding: 8px; border-radius: 10px; border: 1px solid var(--border); }
@@ -71,16 +68,13 @@
   .hp-fill { height: 100%; background: var(--green); transition: width 0.2s; }
   .battle-log { background: #090c14; border: 1px solid var(--border); border-radius: 8px; padding: 7px; height: 75px; overflow-y: auto; font-size: 11px; color: #b0bec5; font-family: monospace; }
 
-  /* АПГРЕЙД */
   .upg-wheel { width: 140px; height: 140px; border-radius: 50%; margin: 10px auto; border: 8px solid #263238; position: relative; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: var(--cyan); }
   .upg-pointer { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-size: 18px; color: var(--gold); }
 
-  /* НАВИГАЦИЯ */
   .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--panel); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 6px 8px; gap: 5px; z-index: 30; }
   .nav-btn { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 8px 2px; border-radius: 9px; font-size: 11px; font-weight: 800; cursor: pointer; }
   .nav-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-  /* МОДАЛКИ И КОНФЕТТИ */
   .modal { position: fixed; inset: 0; background: rgba(5,7,12,0.9); z-index: 100; display: none; align-items: center; justify-content: center; padding: 18px; }
   .modal.open { display: flex; }
   .modal-box { background: var(--panel); border: 2px solid var(--gold); border-radius: 16px; padding: 18px; width: 100%; max-width: 320px; text-align: center; }
@@ -101,12 +95,27 @@
     </div>
   </div>
 
-  <!-- ИНТЕРАКТИВНЫЙ АНИМЕ-МАСКОТ -->
   <div class="mascot-bar" onclick="petMascot()">
-    <div class="mascot-ava" id="mascotFace">👧🏻</div>
+    <div class="anime-portrait">
+      <svg viewBox="0 0 100 100" width="48" height="48">
+        <path d="M18 45 Q12 85 28 95 L72 95 Q88 85 82 45 Z" fill="#ff4081"/>
+        <rect x="8" y="34" width="12" height="26" rx="6" fill="#00e5ff"/>
+        <rect x="80" y="34" width="12" height="26" rx="6" fill="#00e5ff"/>
+        <path d="M14 38 Q50 5 86 38" stroke="#00e5ff" stroke-width="5" fill="none"/>
+        <path d="M26 36 Q26 78 50 82 Q74 78 74 36 Z" fill="#ffe0bd"/>
+        <path d="M22 42 Q35 16 50 22 Q65 16 78 42 Q64 32 50 44 Q36 32 22 42 Z" fill="#ff80ab"/>
+        <ellipse cx="38" cy="54" rx="5.5" ry="7" fill="#1a1025"/>
+        <ellipse cx="62" cy="54" rx="5.5" ry="7" fill="#1a1025"/>
+        <circle cx="36" cy="51" r="2.2" fill="#00e5ff"/>
+        <circle cx="60" cy="51" r="2.2" fill="#00e5ff"/>
+        <ellipse cx="32" cy="63" rx="4" ry="2" fill="#ff8a80" opacity="0.7"/>
+        <ellipse cx="68" cy="63" rx="4" ry="2" fill="#ff8a80" opacity="0.7"/>
+        <path d="M45 67 Q50 73 55 67" stroke="#d81b60" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
     <div>
-      <div class="mascot-msg" id="mascotText">«Приветик, Сэмпай! Нажми на меня или открой кейс!»</div>
-      <div class="mascot-sub">Тапни по Кибер-тян для бонуса и озвучки ✨</div>
+      <div class="mascot-msg" id="mascotText">«Приветик, Сэмпай! Открой кейс или нажми на меня!»</div>
+      <div class="mascot-sub">Нажми для бонусных монет ✨</div>
     </div>
   </div>
 
@@ -203,99 +212,56 @@
   const tg = window.Telegram?.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
 
-  // ==========================================
-  // МУЗЫКАЛЬНЫЙ СИНТЕЗАТОР + АНИМЕ-ГОЛОС ДЕВОЧКИ
-  // ==========================================
-  const SoundEngine = {
-    on: true, ctx: null, bgmPlaying: false, step: 0,
-    init() {
-      if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-      if (this.ctx.state === 'suspended') this.ctx.resume();
-      if (!this.bgmPlaying && this.on) this.startBGM();
-    },
-    startBGM() {
-      this.bgmPlaying = true;
-      const notes = [110, 110, 146.83, 130.81, 164.81, 146.83, 130.81, 98]; // Бодрый синтвейв-бас
-      setInterval(() => {
-        if (!this.on || !this.ctx) return;
-        const t = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator(), g = this.ctx.createGain(), flt = this.ctx.createBiquadFilter();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(notes[this.step % notes.length], t);
-        flt.type = 'lowpass'; flt.frequency.setValueAtTime(420, t);
-        g.gain.setValueAtTime(0.055, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-        osc.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
-        osc.start(t); osc.stop(t + 0.22);
+  // Универсальный MP3-звук для Android и iPhone
+  const bgmUrl = ['https:/', ['archive.org/download', 'TetrisThemeMusic'].join('/'), 'Tetris.mp3'].join('/');
+  const winUrl = ['https:/', ['upload.wiki', 'media.org'].join(''), 'wikipedia/commons/transcoded/3/34/Sound_Effect_-_Door_Bell.ogg/Sound_Effect_-_Door_Bell.ogg.mp3'].join('/');
 
-        // Высокая мелодическая нота каждые 2 такта
-        if (this.step % 2 === 0) {
-          const mOsc = this.ctx.createOscillator(), mG = this.ctx.createGain();
-          mOsc.type = 'triangle';
-          mOsc.frequency.setValueAtTime(notes[this.step % notes.length] * 4, t);
-          mG.gain.setValueAtTime(0.03, t);
-          mG.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-          mOsc.connect(mG); mG.connect(this.ctx.destination);
-          mOsc.start(t); mOsc.stop(t + 0.18);
-        }
-        this.step++;
-      }, 250);
-    },
-    fx(type) {
-      if (!this.on) return;
-      this.init();
-      const t = this.ctx.currentTime;
-      if (type === 'tick') {
-        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-        o.type = 'triangle'; o.frequency.setValueAtTime(650, t);
-        g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
-        o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.04);
-      } else if (type === 'anime_win') {
-        // Радостный писклявый аниме-перелив
-        [880, 1108, 1318, 1760].forEach((f, idx) => {
-          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-          o.type = 'sine'; o.frequency.setValueAtTime(f, t + idx * 0.07);
-          g.gain.setValueAtTime(0.12, t + idx * 0.07);
-          g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.07 + 0.18);
-          o.connect(g); g.connect(this.ctx.destination);
-          o.start(t + idx * 0.07); o.stop(t + idx * 0.07 + 0.18);
-        });
-      }
-    },
-    animeVoice(phrase) {
-      if (!this.on) return;
-      this.fx('anime_win');
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(phrase);
-        u.lang = 'ru-RU';
-        u.pitch = 1.95; // Максимально высокий писклявый аниме-тон
-        u.rate = 1.25;  // Бодрый радостный темп
-        window.speechSynthesis.speak(u);
-      }
+  const bgmAudio = new Audio(bgmUrl);
+  bgmAudio.loop = true;
+  bgmAudio.volume = 0.25;
+
+  const winAudio = new Audio(winUrl);
+  winAudio.volume = 0.6;
+
+  let soundEnabled = true;
+  let audioUnlocked = false;
+
+  function unlockAudio() {
+    if (!audioUnlocked && soundEnabled) {
+      audioUnlocked = true;
+      bgmAudio.play().catch(() => {});
     }
-  };
+  }
+  document.addEventListener('pointerdown', unlockAudio, { once: true });
 
-  document.addEventListener('pointerdown', () => SoundEngine.init(), { once: true });
   function toggleAudio() {
-    SoundEngine.on = !SoundEngine.on;
-    document.getElementById('btnSnd').textContent = SoundEngine.on ? '🔊' : '🔇';
-    if (SoundEngine.on) SoundEngine.init();
+    soundEnabled = !soundEnabled;
+    document.getElementById('btnSnd').textContent = soundEnabled ? '🔊' : '🔇';
+    if (soundEnabled) {
+      bgmAudio.play().catch(() => {});
+    } else {
+      bgmAudio.pause();
+    }
   }
 
-  // ИНТЕРАКТИВНЫЙ МАСКОТ + КОНФЕТТИ
+  function playWinSound() {
+    if (!soundEnabled) return;
+    winAudio.currentTime = 0;
+    winAudio.play().catch(() => {});
+  }
+
   const MASCOT_LINES = [
-    { face: '🥰', txt: '«Ятта! Сэмпай, ты самый лучший!»', voice: 'Ятта! Сэмпай, ты самый лучший!' },
-    { face: '🤩', txt: '«Сугой! Давай выбьем легендарную пушку!»', voice: 'Сугой! Давай выбьем легендарку!' },
-    { face: '😺', txt: '«Ня-я! Держи +5 монеток за внимание!»', voice: 'Ня-я! Держи монетки!' },
-    { face: '✨', txt: '«Кавай! На Арене тебя никто не победит!»', voice: 'Кавай! Вперёд на арену!' }
+    '«Ятта! Сэмпай, ты самый лучший! Держи +5 🪙!»',
+    '«Сугой! Давай выбьем легендарную пушку!»',
+    '«Ня-я! Удача сегодня на нашей стороне!»',
+    '«Кавай! На Арене тебя никто не победит!»'
   ];
 
   function petMascot() {
-    const pick = MASCOT_LINES[Math.floor(Math.random() * MASCOT_LINES.length)];
-    document.getElementById('mascotFace').textContent = pick.face;
-    document.getElementById('mascotText').textContent = pick.txt;
-    SoundEngine.animeVoice(pick.voice);
+    unlockAudio();
+    playWinSound();
+    const txt = MASCOT_LINES[Math.floor(Math.random() * MASCOT_LINES.length)];
+    document.getElementById('mascotText').textContent = txt;
     state.coins += 5;
     document.getElementById('hCoins').textContent = Math.floor(state.coins);
   }
@@ -329,7 +295,7 @@
     { id: 2, name: '👑 Кейс «Легенда Арены»', cost: 1500, desc: 'Только редкие, эпические и мифические вещи!', w: [0, 0, 20, 25, 28, 19, 8] }
   ];
 
-  const SAVE_KEY = 'cyber_arena_anime_v1';
+  const SAVE_KEY = 'cyber_arena_anime_v2';
   let state = { coins: 600, rating: 0, activeCase: 0, inv: ['w1', 'a1'], eqW: 'w1', eqA: 'a1', lastDaily: 0 };
   try { state = { ...state, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
   function save() { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
@@ -378,7 +344,7 @@
 
   function spinCase(free) {
     if (spinning) return;
-    SoundEngine.init();
+    unlockAudio();
     const c = CASES[state.activeCase];
     if (!free) {
       if (state.coins < c.cost) return;
@@ -387,13 +353,6 @@
     spinning = true; renderAll();
     const won = rollCase(c); lastDrop = won;
     renderTrack(won);
-
-    // Звук тикания при вращении рулетки
-    let tCnt = 0;
-    const tInt = setInterval(() => {
-      SoundEngine.fx('tick');
-      if (++tCnt > 26) clearInterval(tInt);
-    }, 115);
 
     const tr = document.getElementById('track');
     const offset = (34 * 94) + 47 - (tr.parentElement.clientWidth / 2);
@@ -407,11 +366,9 @@
       state.inv.push(won.id);
       autoEquipBest(); save(); renderAll();
 
-      // Аниме-озвучка радости и конфетти!
+      playWinSound();
       burstConfetti();
-      document.getElementById('mascotFace').textContent = '😍';
       document.getElementById('mascotText').textContent = `«Ура-а! Выпало: ${won.name}! Сугой!»`;
-      SoundEngine.animeVoice(won.rar >= 3 ? 'Ура-а! Сугой! Легендарный дроп!' : 'Ятта! Отличная вещь, сэмпай!');
 
       document.getElementById('dIco').textContent = won.ico;
       document.getElementById('dName').textContent = won.name;
@@ -439,7 +396,7 @@
 
   function startBattle() {
     if (fighting) return;
-    SoundEngine.init();
+    unlockAudio();
     fighting = true;
     document.getElementById('btnFight').disabled = true;
     const st = getStats();
@@ -455,7 +412,6 @@
       const crit = Math.random() < 0.25;
       const dmgP = Math.floor(st.atk * (crit ? 1.7 : 1));
       eHp = Math.max(0, eHp - dmgP);
-      SoundEngine.fx('tick');
       document.getElementById('pAvatar').style.transform = 'translateX(12px)';
       setTimeout(() => document.getElementById('pAvatar').style.transform = 'none', 150);
       log.innerHTML = `<div>🟢 Ты нанёс ${dmgP} урона ${crit ? '💥КРИТ!' : ''}</div>` + log.innerHTML;
@@ -465,8 +421,8 @@
         clearInterval(timer); fighting = false;
         const winCoins = 120 + Math.floor(state.rating * 0.5);
         state.coins += winCoins; state.rating += 15;
-        burstConfetti();
-        SoundEngine.animeVoice('Ятта! Победа за нами!');
+        playWinSound(); burstConfetti();
+        document.getElementById('mascotText').textContent = '«Ятта! Победа за нами, Сэмпай!»';
         log.innerHTML = `<div style="color:var(--gold)">🏆 ПОБЕДА! +${winCoins} 🪙 и +15 🏆</div>` + log.innerHTML;
         save(); renderAll(); return;
       }
@@ -483,7 +439,6 @@
         if (pHp <= 0) {
           clearInterval(timer); fighting = false;
           state.rating = Math.max(0, state.rating - 5);
-          document.getElementById('mascotFace').textContent = '😭';
           document.getElementById('mascotText').textContent = '«Ой-ой! Открой кейс, чтобы стать сильнее!»';
           log.innerHTML = `<div style="color:var(--accent)">💀 ПОРАЖЕНИЕ! Улучши экипировку в кейсах!</div>` + log.innerHTML;
           save(); renderAll();
@@ -510,7 +465,7 @@
 
   function runUpgrade() {
     if (selectedUpgIdx < 0) return;
-    SoundEngine.init();
+    unlockAudio();
     const curId = state.inv[selectedUpgIdx];
     const curIdx = ITEMS.findIndex(x => x.id === curId);
     if (curIdx >= ITEMS.length - 1) return;
@@ -525,8 +480,7 @@
       wheel.style.transition = 'none'; wheel.style.transform = 'rotate(0deg)';
       if (Math.random() < chance) {
         state.inv[selectedUpgIdx] = ITEMS[curIdx + 1].id;
-        autoEquipBest(); save(); burstConfetti();
-        SoundEngine.animeVoice('Сугой! Апгрейд удался!');
+        autoEquipBest(); save(); playWinSound(); burstConfetti();
         alert(`🎉 УСПЕХ! Получен предмет: ${ITEMS[curIdx + 1].name}!`);
       } else {
         atRiskIdx = selectedUpgIdx;
@@ -551,12 +505,11 @@
   }
   function claimDaily() {
     state.coins += 250; state.lastDaily = Date.now();
-    SoundEngine.animeVoice('Ятта! Бонус получен!');
-    save(); closeModal('dailyModal'); renderAll();
+    playWinSound(); save(); closeModal('dailyModal'); renderAll();
   }
 
   function goTab(id, btn) {
-    SoundEngine.init();
+    unlockAudio();
     document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
     document.getElementById('pane-' + id).classList.add('active'); btn.classList.add('active');

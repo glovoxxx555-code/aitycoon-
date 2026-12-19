@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CYBER TYCOON</title>
+    <style>
+        :root {
+            --bg: #07060e;
+            --surface: rgba(255, 255, 255, 0.045);
+            --surface-hover: rgba(255, 255, 255, 0.09);
+            --border: rgba(255, 255, 255, 0.1);
+            --accent: #00f0ff;
+            --accent-2: #8a2be2;
+            --gold: #ffcc33;
+            --gold-glow: rgba(255, 204, 51, 0.35);
+            --text: #ffffff;
+            --text-dim: rgba(255, 255, 255, 0.55);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: absolute;
+            top: -15%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140%;
+            height: 55%;
+            background: radial-gradient(ellipse at center, rgba(138, 43, 226, 0.25) 0%, rgba(0, 240, 255, 0.08) 45%, transparent 75%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .topbar {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 18px 10px;
+        }
+
+        .profile-pill {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 5px 12px 5px 6px;
+            border-radius: 100px;
+        }
+
+        .profile-ava {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 13px;
+            color: #05050a;
+        }
+
+        .profile-name {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: -0.2px;
+        }
+
+        .league-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, rgba(255, 204, 51, 0.14), rgba(255, 204, 51, 0.03));
+            border: 1px solid rgba(255, 204, 51, 0.3);
+            padding: 6px 12px;
+            border-radius: 100px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--gold);
+        }
+
+        .metrics-grid {
+            position: relative;
+            z-index: 2;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            padding: 4px 18px 12px;
+        }
+
+        .metric-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 9px 8px;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 3px;
+        }
+
+        .metric-val {
+            font-size: 13px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .metric-val.cyan { color: var(--accent); }
+        .metric-val.gold { color: var(--gold); }
+
+        .screen {
+            position: relative;
+            z-index: 2;
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            overflow-y: auto;
+            padding: 0 18px 96px;
+        }
+
+        .screen.active { display: flex; }
+
+        .balance-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 6px 0 8px;
+        }
+
+        .coin-emblem {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #fff099, #f5a623 65%, #b86b00);
+            box-shadow: 0 0 20px var(--gold-glow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            color: #4a2800;
+            font-size: 18px;
+            border: 2px solid #ffe680;
+            flex-shrink: 0;
+        }
+
+        .balance-num {
+            font-size: 40px;
+            font-weight: 900;
+            letter-spacing: -1.5px;
+            font-variant-numeric: tabular-nums;
+            background: linear-gradient(180deg, #ffffff 40%, #d4d8f0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stage {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 900px;
+            min-height: 240px;
+        }
+
+        .coin-rig {
+            width: 244px;
+            height: 244px;
+            border-radius: 50%;
+            padding: 7px;
+            background: conic-gradient(from 180deg, var(--accent), var(--accent-2), var(--gold), var(--accent));
+            box-shadow:
+                0 20px 50px rgba(0, 0, 0, 0.7),
+                0 0 40px rgba(0, 240, 255, 0.25),
+                0 0 70px rgba(138, 43, 226, 0.25);
+            transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1);
+            cursor: pointer;
+            position: relative;
+        }
+
+        .coin-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 35%, #231b42 0%, #090812 85%);
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 4px 20px rgba(255, 255, 255, 0.15);
+        }
+
+        .coin-inner img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scale(1.04);
+            pointer-events: none;
+        }
+
+        .coin-inner::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.22) 0%, transparent 45%);
+            pointer-events: none;
+        }
+
+        .tap-float {
+            position: fixed;
+            font-size: 28px;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 2px 12px rgba(0, 240, 255, 0.9), 0 0 24px rgba(138, 43, 226, 0.8);
+            pointer-events: none;
+            z-index: 999;
+            animation: popFloat 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes popFloat {
+            0% { opacity: 1; transform: translate(-50%, -20%) scale(0.7); }
+            25% { transform: translate(-50%, -50%) scale(1.15); }
+            100% { opacity: 0; transform: translate(-50%, -135px) scale(0.95); }
+        }
+
+        .controls-bottom {
+            margin-top: auto;
+            padding-top: 8px;
+        }
+
+        .energy-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 7px;
+            color: var(--text-dim);
+        }
+
+        .energy-meta strong { color: #fff; font-variant-numeric: tabular-nums; }
+
+        .energy-track {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.07);
+            border-radius: 100px;
+            overflow: hidden;
+            margin-bottom: 14px;
+        }
+
+        .energy-bar {
+            height: 100%;
+            width: 100%;
+            border-radius: 100px;
+            background: linear-gradient(90deg, var(--accent-2), var(--accent));
+            box-shadow: 0 0 12px rgba(0, 240, 255, 0.6);
+            transition: width 0.2s ease;
+        }
+
+        .action-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .glass-btn {
+            position: relative;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 16px;
+            padding: 11px 12px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: transform 0.12s, background 0.2s;
+            text-align: left;
+        }
+
+        .glass-btn:active {
+            transform: scale(0.96);
+            background: var(--surface-hover);
+        }
+
+        .btn-icon-box {
+            width: 34px;
+            height: 34px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .btn-icon-box.cyan {
+            background: rgba(0, 240, 255, 0.14);
+            color: var(--accent);
+        }
+
+        .btn-icon-box.gold {
+            background: rgba(255, 204, 51, 0.15);
+            color: var(--gold);
+        }
+
+        .btn-title {
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .btn-sub {
+            font-size: 10px;
+            color: var(--text-dim);
+            margin-top: 2px;
+        }
+
+        .page-head {
+            margin: 8px 0 14px;
+        }
+
+        .page-head h2 {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.4px;
+        }
+
+        .page-head p {
+            font-size: 12px;
+            color: var(--text-dim);
+            margin-top: 2px;
+        }
+
+        .upgrade-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .u-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-radius: 18px;
+            padding: 13px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.12s, border-color 0.2s;
+            cursor: pointer;
+        }
+
+        .u-card:active {
+            transform: scale(0.97);
+            border-color: rgba(0, 240, 255, 0.4);
+        }
+
+        .u-card.locked { opacity: 0.55; }
+
+        .u-top {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .u-ico {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+            border: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .u-name {
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.25;
+        }
+
+        .u-rate {
+            font-size: 11px;
+            color: var(--accent);
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .u-foot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 9px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .u-lvl {
+            color: var(--text-dim);
+            background: rgba(255,255,255,0.06);
+            padding: 3px 7px;
+            border-radius: 6px;
+        }
+
+        .u-cost {
+            color: var(--gold);
+            font-weight: 800;
+        }
+
+        .promo-card {
+            background: linear-gradient(135deg, rgba(138, 43, 226, 0.25), rgba(0, 240, 255, 0.12));
+            border: 1px solid rgba(0, 240, 255, 0.25);
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .promo-badge {
+            display: inline-block;
+            background: var(--gold);
+            color: #000;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .promo-card h3 {
+            font-size: 16px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .promo-card p {
+            font-size: 12px;
+            color: rgba(255,255,255,0.75);
+            line-height: 1.45;
+        }
+
+        .ref-code-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .ref-code-val {
+            font-family: monospace;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: 0.5px;
+        }
+
+        .copy-mini-btn {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .primary-cta {
+            width: 100%;
+            padding: 15px;
+            border-radius: 16px;
+            border: none;
+            background: linear-gradient(90deg, var(--accent), #6b4cff);
+            color: #05050a;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(0, 240, 255, 0.3);
+            transition: transform 0.12s;
+            margin-bottom: 14px;
+        }
+
+        .primary-cta:active { transform: scale(0.98); }
+
+        .redeem-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .redeem-input {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px 14px;
+            color: #fff;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .redeem-btn {
+            background: var(--surface-hover);
+            border: 1px solid var(--border);
+            color: var(--gold);
+            font-weight: 700;
+            font-size: 12px;
+            padding: 0 16px;
+            border-radius: 14px;
+            cursor: pointer;
+        }
+
+        .rank-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px 14px;
+            margin-bottom: 8px;
+        }
+
+        .rank-item.is-me {
+            border-color: var(--accent);
+            background: rgba(0, 240, 255, 0.08);
+        }
+
+        .rank-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .rank-pos {
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.06);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .rank-pos.top1 { background: var(--gold); color: #000; }
+        .rank-pos.top2 { background: #d0d7de; color: #000; }
+        .rank-pos.top3 { background: #cd7f32; color: #000; }
+
+        .dock-wrap {
+            position: fixed;
+            bottom: 14px;
+            left: 16px;
+            right: 16px;
+            z-index: 100;
+        }
+
+        .dock {
+            background: rgba(18, 16, 32, 0.88);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 24px;
+            padding: 6px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.65);
+        }
+
+        .dock-tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 8px 4px;
+            border-radius: 18px;
+            color: var(--text-dim);
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .dock-tab svg {
+            width: 20px;
+            height: 20px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .dock-tab.active {
+            background: rgba(255, 255, 255, 0.09);
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="topbar">
+        <div class="profile-pill">
+            <div class="profile-ava" id="avaLetter">C</div>
+            <div class="profile-name" id="playerName">Tycoon</div>
+        </div>
+        <div class="league-pill" id="leaguePill">⚡ Новичок</div>
+    </div>
+
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <div class="metric-label">За тап</div>
+            <div class="metric-val cyan" id="tapStat">+1</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">До лиги</div>
+            <div class="metric-val" id="goalStat">10K</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">В час</div>
+            <div class="metric-val gold" id="profitStat">+0</div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 1: МАЙНИНГ -->
+    <div class="screen active" id="scr-mine">
+        <div class="balance-wrap">
+            <div class="coin-emblem">₿</div>
+            <div class="balance-num" id="balanceNum">0</div>
+        </div>
+
+        <div class="stage">
+            <div class="coin-rig" id="coinRig">
+                <div class="coin-inner">
+                    <img src="tycoon_hero.png" alt="Cyber Tycoon" id="heroImg"
+                         onerror="this.style.display='none'; document.getElementById('fallbackCrown').style.display='flex';">
+                    <div id="fallbackCrown" style="display:none; flex-direction:column; align-items:center; color:#ffcc33;">
+                        <span style="font-size:64px;">👑</span>
+                        <span style="font-size:12px; font-weight:800; letter-spacing:2px; margin-top:6px;">TYCOON</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls-bottom">
+            <div class="energy-meta">
+                <span>⚡ Энергия</span>
+                                <span><strong id="enCur">1000</strong> / <span id="enMax">1000</span></span>
+            </div>
+            <div class="energy-track">
+                <div class="energy-bar" id="enBar"></div>
+            </div>
+
+            <div class="action-row">
+                <button class="glass-btn" onclick="triggerEnergyAd()">
+                    <div class="btn-icon-box cyan">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    </div>
+                    <div>
+                        <div class="btn-title">Заряд 100%</div>
+                        <div class="btn-sub">За просмотр</div>
+                    </div>
+                </button>
+
+                <button class="glass-btn" onclick="triggerTurboAd()">
+                    <div class="btn-icon-box gold">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg>
+                    </div>
+                    <div>
+                        <div class="btn-title">Турбо x2</div>
+                        <div class="btn-sub">На 60 секунд</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 2: ПРОКАЧКА -->
+    <div class="screen" id="scr-upgrades">
+        <div class="page-head">
+            <h2>Апгрейд империи</h2>
+            <p>Карточки приносят монеты каждую секунду</p>
+        </div>
+        <div class="upgrade-grid" id="upgradesList"></div>
+    </div>
+
+    <!-- ЭКРАН 3: ДРУЗЬЯ И КОНКУРС -->
+    <div class="screen" id="scr-friends">
+        <div class="page-head">
+            <h2>Партнёрка и Конкурс</h2>
+            <p>Зови друзей по ссылке или личному коду</p>
+        </div>
+
+        <div class="promo-card">
+            <span class="promo-badge">Розыгрыш недели</span>
+            <h3>Битва крипто-магнатов</h3>
+            <p>Попади в Топ-10 по прибыли в час до воскресенья 20:00 и забери главный приз недели!</p>
+        </div>
+
+        <div class="ref-code-box">
+            <div>
+                <div style="font-size:10px; color:var(--text-dim); margin-bottom:2px;">ТВОЙ РЕФЕРАЛЬНЫЙ КОД</div>
+                <div class="ref-code-val" id="myRefCode">TYCOON-0000</div>
+            </div>
+            <button class="copy-mini-btn" onclick="copyRefCode()">Копировать</button>
+        </div>
+
+        <button class="primary-cta" onclick="shareInvite()">
+            Пригласить друга (+5,000 монет)
+        </button>
+
+        <div style="font-size:12px; font-weight:700; margin-bottom:8px; color:var(--text-dim);">Есть код друга? Активируй бонус:</div>
+        <div class="redeem-row">
+            <input type="text" class="redeem-input" id="friendCodeInput" placeholder="Введи код TYCOON-...">
+            <button class="redeem-btn" onclick="redeemFriendCode()">Забрать</button>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 4: РЕЙТИНГ -->
+    <div class="screen" id="scr-top">
+        <div class="page-head">
+            <h2>Топ лиги</h2>
+            <p>Лучшие игроки сезона по капиталу</p>
+        </div>
+        <div id="topList"></div>
+    </div>
+
+    <div class="dock-wrap">
+        <div class="dock">
+            <div class="dock-tab active" onclick="goTab('mine', this)">
+                <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <span>Майнинг</span>
+            </div>
+            <div class="dock-tab" onclick="goTab('upgrades', this)">
+                <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                <span>Прокачка</span>
+            </div>
+            <div class="dock-tab" onclick="goTab('friends', this)">
+                <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>Друзья</span>
+            </div>
+            <div class="dock-tab" onclick="goTab('top', this)">
+                <svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55-.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                <span>Рейтинг</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ADSGRAM_BLOCK_ID = "66366";
+        const BOT_USERNAME = "ai_clicker_kz_bot";
+
+        let tg = {
+            expand: function() {},
+            ready: function() {},
+            showAlert: function(msg) { alert(msg); },
+            openTelegramLink: function(url) { window.open(url, "_blank"); },
+            initDataUnsafe: {},
+            HapticFeedback: null
+        };
+        let AdController = null;
+        let user = { id: Math.floor(100000 + Math.random() * 900000), first_name: "Boss" };
+        let myCode = "TYCOON-" + String(user.id).slice(-5);
+
+        function loadExternalScript(src, onload) {
+            const s = document.createElement("script");
+            s.src = src;
+            s.onload = onload;
+            document.head.appendChild(s);
+        }
+
+        function initTelegram() {
+            if (window.Telegram && window.Telegram.WebApp) {
+                tg = window.Telegram.WebApp;
+                tg.expand();
+                tg.ready();
+                if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+                    user = tg.initDataUnsafe.user;
+                    myCode = "TYCOON-" + String(user.id).slice(-5);
+                    document.getElementById("playerName").innerText = user.first_name;
+                    document.getElementById("avaLetter").innerText = user.first_name[0].toUpperCase();
+                    document.getElementById("myRefCode").innerText = myCode;
+                }
+            }
+        }
+
+        function initAdsgram() {
+            if (window.Adsgram) {
+                try {
+                    AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+                } catch (e) {}
+            }
+        }
+
+        loadExternalScript("https://" + "telegram.org" + "/js/telegram-web-app.js", initTelegram);
+        loadExternalScript("https://" + "sad.adsgram.ai" + "/js/sad.min.js", initAdsgram);
+
+        document.getElementById("playerName").innerText = user.first_name;
+        document.getElementById("avaLetter").innerText = user.first_name[0].toUpperCase();
+        document.getElementById("myRefCode").innerText = myCode;
+
+        let savedData = null;
+        try {
+            savedData = JSON.parse(localStorage.getItem("tycoon_v2_save"));
+        } catch (e) {}
+
+        let state = savedData || {
+            balance: 0,
+            energy: 1000,
+            maxEnergy: 1000,
+            tapPower: 1,
+            profitPerHour: 0,
+            codeUsed: false,
+            lastVisit: Date.now(),
+            cards: [
+                { id: 1, name: "Крипто-кофейня", ico: "☕", lvl: 0, price: 100, profit: 150 },
+                { id: 2, name: "GPU-ферма", ico: "🖥️", lvl: 0, price: 400, profit: 550 },
+                { id: 3, name: "Нейро-трейдер", ico: "🤖", lvl: 0, price: 1500, profit: 2100 },
+                { id: 4, name: "DeFi-протокол", ico: "💎", lvl: 0, price: 5000, profit: 7200 },
+                { id: 5, name: "Квантовый узел", ico: "⚛️", lvl: 0, price: 18000, profit: 26000 },
+                { id: 6, name: "Орбитальный банк", ico: "🛰️", lvl: 0, price: 65000, profit: 95000 }
+            ]
+        };
+
+        const now = Date.now();
+        const secAway = Math.min(10800, Math.floor((now - (state.lastVisit || now)) / 1000));
+        if (secAway > 10 && state.profitPerHour > 0) {
+            const offlineEarned = Math.floor((state.profitPerHour / 3600) * secAway);
+            if (offlineEarned > 0) {
+                state.balance += offlineEarned;
+                setTimeout(function() {
+                    tg.showAlert("Пока тебя не было, империя принесла +" + offlineEarned.toLocaleString("ru-RU") + " монет!");
+                }, 500);
+            }
+        }
+
+        let turbo = 1;
+
+        function save() {
+            state.lastVisit = Date.now();
+            try {
+                localStorage.setItem("tycoon_v2_save", JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        function fmt(n) {
+            if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+            if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+            return Math.floor(n).toLocaleString("ru-RU");
+        }
+
+        function renderStats() {
+            document.getElementById("balanceNum").innerText = Math.floor(state.balance).toLocaleString("ru-RU");
+            document.getElementById("tapStat").innerText = "+" + (state.tapPower * turbo);
+            document.getElementById("profitStat").innerText = "+" + fmt(state.profitPerHour);
+            document.getElementById("enCur").innerText = Math.floor(state.energy);
+            document.getElementById("enMax").innerText = state.maxEnergy;
+            document.getElementById("enBar").style.width = (state.energy / state.maxEnergy * 100) + "%";
+
+            let league = "⚡ Новичок";
+            let goal = "10K";
+            if (state.balance >= 1000000) {
+                league = "👑 Крипто-Лорд";
+                goal = "MAX";
+            } else if (state.balance >= 100000) {
+                league = "💎 Магнат";
+                goal = "1M";
+            } else if (state.balance >= 10000) {
+                league = "🔥 Трейдер";
+                goal = "100K";
+            }
+
+            document.getElementById("leaguePill").innerText = league;
+            document.getElementById("goalStat").innerText = goal;
+        }
+
+        const rig = document.getElementById("coinRig");
+        rig.addEventListener("pointerdown", function(e) {
+            const rect = rig.getBoundingClientRect();
+            const x = e.clientX - rect.left - rect.width / 2;
+            const y = e.clientY - rect.top - rect.height / 2;
+            rig.style.transform = "rotateX(" + (-y / 14).toFixed(1) + "deg) rotateY(" + (x / 14).toFixed(1) + "deg) scale(0.95)";
+            setTimeout(function() {
+                rig.style.transform = "rotateX(0) rotateY(0) scale(1)";
+            }, 130);
+
+            const gain = state.tapPower * turbo;
+            if (state.energy < gain) {
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+                return;
+            }
+
+            state.balance += gain;
+            state.energy -= gain;
+            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
+
+            const el = document.createElement("div");
+            el.className = "tap-float";
+            el.innerText = "+" + gain;
+            el.style.left = e.clientX + "px";
+            el.style.top = e.clientY + "px";
+            document.body.appendChild(el);
+            setTimeout(function() {
+                el.remove();
+            }, 800);
+
+            renderStats();
+            save();
+        });
+
+        function renderCards() {
+            const box = document.getElementById("upgradesList");
+            box.innerHTML = state.cards.map(function(c, idx) {
+                const cost = Math.floor(c.price * Math.pow(1.48, c.lvl));
+                const canBuy = state.balance >= cost;
+                return '<div class="u-card ' + (canBuy ? '' : 'locked') + '" onclick="buyCard(' + idx + ', ' + cost + ')">' +
+                    '<div class="u-top">' +
+                        '<div class="u-ico">' + c.ico + '</div>' +
+                        '<div>' +
+                            '<div class="u-name">' + c.name + '</div>' +
+                            '<div class="u-rate">+' + fmt(c.profit) + '/ч</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="u-foot">' +
+                        '<span class="u-lvl">LVL ' + c.lvl + '</span>' +
+                        '<span class="u-cost">₿ ' + fmt(cost) + '</span>' +
+                    '</div>' +
+                '</div>';
+            }).join("");
+        }
+
+        function buyCard(idx, cost) {
+            if (state.balance < cost) {
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+                return;
+            }
+            state.balance -= cost;
+            state.cards[idx].lvl += 1;
+            state.profitPerHour += state.cards[idx].profit;
+            state.tapPower += 1;
+            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+            renderCards();
+            renderStats();
+            save();
+        }
+
+        function triggerEnergyAd() {
+            const reward = function() {
+                state.energy = state.maxEnergy;
+                renderStats();
+                save();
+                tg.showAlert("⚡ Энергия полностью восстановлена!");
+            };
+            if (AdController) {
+                AdController.show().then(reward).catch(function() {
+                    tg.showAlert("Реклама пока не загрузилась, попробуй через пару секунд.");
+                });
+            } else {
+                reward();
+            }
+        }
+
+        function triggerTurboAd() {
+            const reward = function() {
+                turbo = 2;
+                renderStats();
+                tg.showAlert("🚀 Турбо x2 активирован на 60 секунд!");
+                setTimeout(function() {
+                    turbo = 1;
+                    renderStats();
+                }, 60000);
+            };
+            if (AdController) {
+                AdController.show().then(reward).catch(function() {
+                    tg.showAlert("Реклама пока не загрузилась, попробуй через пару секунд.");
+                });
+            } else {
+                reward();
+            }
+        }
+
+        function copyRefCode() {
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(myCode);
+            }
+            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+            tg.showAlert("Код " + myCode + " скопирован! Отправь его другу — он введёт его в игре и получит бонус.");
+        }
+
+        function shareInvite() {
+            const tgBase = "https://" + "t.me";
+            const link = tgBase + "/" + BOT_USERNAME + "?start=ref_" + user.id;
+            const msg = "Залетай в Cyber Tycoon! Вводи мой код " + myCode + " и забирай стартовые +5,000 монет 🚀";
+            const shareUrl = tgBase + "/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(msg);
+            tg.openTelegramLink(shareUrl);
+        }
+
+        function redeemFriendCode() {
+            const input = document.getElementById("friendCodeInput").value.trim().toUpperCase();
+            if (state.codeUsed) {
+                tg.showAlert("Ты уже активировал реферальный код!");
+                return;
+            }
+            if (!input.startsWith("TYCOON-") || input === myCode || input.length < 10) {
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+                tg.showAlert("Введи корректный код друга (например, TYCOON-48291).");
+                return;
+            }
+            state.codeUsed = true;
+            state.balance += 5000;
+            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+            renderStats();
+            save();
+            tg.showAlert("🎉 Код принят! Начислено +5,000 монет.");
+        }
+
+        function renderTop() {
+            const rows = [
+                { name: "AlmatyWhale", score: 1850000 },
+                { name: "Satoshi_KZ", score: 940000 },
+                { name: "CyberBaron", score: 420000 },
+                { name: "NeonQueen", score: 155000 },
+                { name: user.first_name + " (Ты)", score: Math.floor(state.balance), me: true },
+                { name: "CryptoRookie", score: 8500 }
+            ].sort(function(a, b) {
+                return b.score - a.score;
+            });
+
+            document.getElementById("topList").innerHTML = rows.map(function(r, i) {
+                const topClass = i === 0 ? "top1" : (i === 1 ? "top2" : (i === 2 ? "top3" : ""));
+                return '<div class="rank-item ' + (r.me ? 'is-me' : '') + '">' +
+                    '<div class="rank-left">' +
+                        '<div class="rank-pos ' + topClass + '">' + (i + 1) + '</div>' +
+                        '<div style="font-size:13px; font-weight:700;">' + r.name + '</div>' +
+                    '</div>' +
+                    '<div style="font-size:13px; font-weight:800; color:var(--gold);">₿ ' + fmt(r.score) + '</div>' +
+                '</div>';
+            }).join("");
+        }
+
+        function goTab(id, el) {
+            document.querySelectorAll(".screen").forEach(function(s) {
+                s.classList.remove("active");
+            });
+            document.querySelectorAll(".dock-tab").forEach(function(t) {
+                t.classList.remove("active");
+            });
+            document.getElementById("scr-" + id).classList.add("active");
+            el.classList.add("active");
+            if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+
+            if (id === "upgrades") renderCards();
+            if (id === "top") renderTop();
+        }
+
+        setInterval(function() {
+            if (state.energy < state.maxEnergy) {
+                state.energy = Math.min(state.maxEnergy, state.energy + 2);
+            }
+            if (state.profitPerHour > 0) {
+                state.balance += state.profitPerHour / 3600;
+            }
+            renderStats();
+        }, 1000);
+
+        setInterval(save, 5000);
+        renderStats();
+    </script>
+</body>
+</html>

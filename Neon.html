@@ -804,10 +804,14 @@
         </div>
     </div>
 
-    <script>
+        <script>
         const ADSGRAM_BLOCK_ID = "66366";
         const BOT_USERNAME = "ai_clicker_kz_bot";
-        const APP_SHORT_NAME = "Neo"; // Если в BotFather задавал имя приложению (например "neon"), впиши в кавычки
+        const APP_SHORT_NAME = "Neo";
+
+        // Твоя база данных Supabase
+        const SB_URL = "https://" + "grqmukxqbciaktjqlzrb.supabase.co";
+        const SB_KEY = "sb_publishable_yn1i3FSPXyehE9j-cUi4KA_tRvPq2op";
 
         let tg = {
             expand: function() {},
@@ -851,6 +855,52 @@
             } catch (e) {}
         }
 
+        // Работа с облачной базой Supabase
+        async function sbFetch(path, options) {
+            const headers = {
+                "apikey": SB_KEY,
+                "Authorization": "Bearer " + SB_KEY,
+                "Content-Type": "application/json"
+            };
+            if (options && options.prefer) headers["Prefer"] = options.prefer;
+            const res = await fetch(SB_URL + "/rest/v1/" + path, {
+                method: (options && options.method) || "GET",
+                headers: headers,
+                body: options && options.body ? JSON.stringify(options.body) : undefined
+            });
+            const text = await res.text();
+            return text ? JSON.parse(text) : null;
+        }
+
+        async function syncWithCloud(isFirstLoad) {
+            try {
+                const rows = await sbFetch("players?user_id=eq." + encodeURIComponent(String(user.id)));
+                if (rows && rows.length > 0) {
+                    const cloudBal = Number(rows[0].balance) || 0;
+                    if (cloudBal > state.balance) {
+                        const diff = Math.floor(cloudBal - state.balance);
+                        state.balance = cloudBal;
+                        renderStats();
+                        saveLocal();
+                        if (isFirstLoad && diff >= 5000) {
+                            tg.showAlert("🎉 Тебе начислено +" + diff.toLocaleString("ru-RU") + " монет за приглашённого друга!");
+                        }
+                    }
+                }
+                await sbFetch("players", {
+                    method: "POST",
+                    prefer: "resolution=merge-duplicates",
+                    body: {
+                        user_id: String(user.id),
+                        name: user.first_name,
+                        balance: Math.floor(state.balance),
+                        profit_per_hour: Math.floor(state.profitPerHour),
+                        ref_code: myCode
+                    }
+                });
+            } catch (e) {}
+        }
+
         function loadExternalScript(src, onload) {
             const s = document.createElement("script");
             s.src = src;
@@ -870,6 +920,7 @@
                     document.getElementById("avaLetter").innerText = user.first_name[0].toUpperCase();
                     document.getElementById("myRefCode").innerText = myCode;
                 }
+                syncWithCloud(true);
             }
         }
 
@@ -925,7 +976,7 @@
 
         let turbo = 1;
 
-        function save() {
+        function saveLocal() {
             state.lastVisit = Date.now();
             try {
                 localStorage.setItem("tycoon_v2_save", JSON.stringify(state));
@@ -995,7 +1046,7 @@
             }, 800);
 
             renderStats();
-            save();
+            saveLocal();
         });
 
         function renderCards() {
@@ -1031,14 +1082,15 @@
             if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
             renderCards();
             renderStats();
-            save();
+            saveLocal();
+            syncWithCloud(false);
         }
 
         function triggerEnergyAd() {
             const reward = function() {
                 state.energy = state.maxEnergy;
                 renderStats();
-                save();
+                saveLocal();
                 tg.showAlert("⚡ Энергия полностью восстановлена!");
             };
             if (AdController) {
@@ -1074,7 +1126,7 @@
                 navigator.clipboard.writeText(myCode);
             }
             if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-            tg.showAlert("Код " + myCode + " скопирован! Отправь его другу — он введёт его в игре и получит бонус.");
+            tg.showAlert("Код " + myCode + " скопирован! Отправь его другу — он введёт его в игре и оба получите по +5,000 монет.");
         }
 
         function shareInvite() {
@@ -1086,7 +1138,7 @@
             tg.openTelegramLink(shareUrl);
         }
 
-        function redeemFriendCode() {
+        async function redeemFriendCode() {
             const input = document.getElementById("friendCodeInput").value.trim().toUpperCase();
             if (state.codeUsed) {
                 tg.showAlert("Ты уже активировал реферальный код!");
@@ -1097,36 +1149,61 @@
                 tg.showAlert("Введи корректный код друга (например, TYCOON-48291).");
                 return;
             }
-            state.codeUsed = true;
-            state.balance += 5000;
-            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-            renderStats();
-            save();
-            tg.showAlert("🎉 Код принят! Начислено +5,000 монет.");
+
+            try {
+                const inviterRows = await sbFetch("players?ref_code=eq." + encodeURIComponent(input));
+                if (!inviterRows || inviterRows.length === 0) {
+                    if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+                    tg.showAlert("Игрок с таким кодом не найден. Проверь правильность кода!");
+                    return;
+                }
+
+                const inviter = inviterRows[0];
+                const newInviterBalance = (Number(inviter.balance) || 0) + 5000;
+
+                // Начисляем +5000 пригласившему в базе Supabase
+                await sbFetch("players?user_id=eq." + encodeURIComponent(inviter.user_id), {
+                    method: "PATCH",
+                    body: { balance: newInviterBalance }
+                });
+
+                // Начисляем +5000 текущему игроку
+                state.codeUsed = true;
+                state.balance += 5000;
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+                renderStats();
+                saveLocal();
+                await syncWithCloud(false);
+                tg.showAlert("🎉 Код принят! Тебе и твоему другу начислено по +5,000 монет.");
+            } catch (e) {
+                tg.showAlert("Ошибка связи с сервером, попробуй через пару секунд.");
+            }
         }
 
-        function renderTop() {
-            const rows = [
-                { name: "AlmatyWhale", score: 1850000 },
-                { name: "Satoshi_KZ", score: 940000 },
-                { name: "CyberBaron", score: 420000 },
-                { name: "NeonQueen", score: 155000 },
-                { name: user.first_name + " (Ты)", score: Math.floor(state.balance), me: true },
-                { name: "CryptoRookie", score: 8500 }
-            ].sort(function(a, b) {
-                return b.score - a.score;
-            });
-
-            document.getElementById("topList").innerHTML = rows.map(function(r, i) {
-                const topClass = i === 0 ? "top1" : (i === 1 ? "top2" : (i === 2 ? "top3" : ""));
-                return '<div class="rank-item ' + (r.me ? 'is-me' : '') + '">' +
-                    '<div class="rank-left">' +
-                        '<div class="rank-pos ' + topClass + '">' + (i + 1) + '</div>' +
-                        '<div style="font-size:13px; font-weight:700;">' + r.name + '</div>' +
-                    '</div>' +
-                    '<div style="font-size:13px; font-weight:800; color:var(--gold);">₿ ' + fmt(r.score) + '</div>' +
-                '</div>';
-            }).join("");
+        async function renderTop() {
+            const box = document.getElementById("topList");
+            box.innerHTML = '<div style="text-align:center; color:var(--text-dim); padding:20px; font-size:13px;">Загрузка живого рейтинга...</div>';
+            try {
+                await syncWithCloud(false);
+                const rows = await sbFetch("players?select=user_id,name,balance&order=balance.desc&limit=100");
+                if (!rows || rows.length === 0) {
+                    box.innerHTML = '<div style="text-align:center; color:var(--text-dim); padding:20px; font-size:13px;">Пока в рейтинге пусто — стань первым!</div>';
+                    return;
+                }
+                box.innerHTML = rows.map(function(r, i) {
+                    const isMe = String(r.user_id) === String(user.id);
+                    const topClass = i === 0 ? "top1" : (i === 1 ? "top2" : (i === 2 ? "top3" : ""));
+                    return '<div class="rank-item ' + (isMe ? 'is-me' : '') + '">' +
+                        '<div class="rank-left">' +
+                            '<div class="rank-pos ' + topClass + '">' + (i + 1) + '</div>' +
+                            '<div style="font-size:13px; font-weight:700;">' + (r.name || "Player") + (isMe ? " (Ты)" : "") + '</div>' +
+                        '</div>' +
+                        '<div style="font-size:13px; font-weight:800; color:var(--gold);">₿ ' + fmt(Number(r.balance) || 0) + '</div>' +
+                    '</div>';
+                }).join("");
+            } catch (e) {
+                box.innerHTML = '<div style="text-align:center; color:var(--text-dim); padding:20px; font-size:13px;">Не удалось загрузить рейтинг.</div>';
+            }
         }
 
         function goTab(id, el) {
@@ -1154,10 +1231,12 @@
             renderStats();
         }, 1000);
 
-        setInterval(save, 5000);
+        setInterval(function() {
+            saveLocal();
+            syncWithCloud(false);
+        }, 10000);
+
         renderStats();
     </script>
 </body>
 </html>
-                   
-        

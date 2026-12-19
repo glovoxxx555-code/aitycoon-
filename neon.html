@@ -1219,7 +1219,7 @@
 
         setInterval(function() {
             if (state.energy < state.maxEnergy) {
-                state.energy = Math.min(state.maxEnergy, state.energy + 5);
+                state.energy = Math.min(state.maxEnergy, state.energy + 3);
             }
             if (state.profitPerHour > 0) {
                 state.balance += state.profitPerHour / 3600;

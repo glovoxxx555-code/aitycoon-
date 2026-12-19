@@ -1717,11 +1717,14 @@
                     body: { bet: selectedBet, status: "waiting", p1_id: String(user.id), p1_name: user.first_name }
                 });
                 const myDuel = created && created[0];
-                let waitSec = 0;
+                let waitSec = 8;
+                btn.innerText = "🔍 Поиск соперника (" + waitSec + " сек)...";
 
                 const waitTimer = setInterval(async function() {
-                    waitSec += 2;
-                    if (myDuel) {
+                    waitSec -= 1;
+                    btn.innerText = "🔍 Поиск соперника (" + Math.max(0, waitSec) + " сек)...";
+
+                    if (myDuel && waitSec % 2 === 0) {
                         const check = await sbFetch("duels?id=eq." + myDuel.id);
                         if (check && check[0] && check[0].status === "active") {
                             clearInterval(waitTimer);
@@ -1729,7 +1732,7 @@
                             return;
                         }
                     }
-                    if (waitSec >= 8) {
+                    if (waitSec <= 0) {
                         clearInterval(waitTimer);
                         if (myDuel) {
                             await sbFetch("duels?id=eq." + myDuel.id, { method: "PATCH", body: { status: "bot" } });
@@ -1738,7 +1741,8 @@
                         const rndName = botNames[Math.floor(Math.random() * botNames.length)];
                         beginDuel({ id: null, role: "p1", oppName: rndName, isBot: true });
                     }
-                }, 2000);
+                }, 1000);
+
             } catch (e) {
                 beginDuel({ id: null, role: "p1", oppName: "CyberBot", isBot: true });
             }
@@ -1747,7 +1751,7 @@
         function beginDuel(cfg) {
             activeDuel = cfg;
             isBotDuel = cfg.isBot;
-            botSpeed = 5.5 + Math.random() * 3.5;
+            botSpeed = 3.2 + Math.random() * 2.0;
             myDuelTaps = 0;
             oppDuelTaps = 0;
             pvpTimeLeft = 15;

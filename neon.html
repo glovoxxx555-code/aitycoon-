@@ -610,7 +610,7 @@
             border-radius: 24px;
             padding: 6px;
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(5, 1fr);
             box-shadow: 0 15px 35px rgba(0, 0, 0, 0.65);
         }
 
@@ -653,7 +653,9 @@
             <div class="profile-name" id="playerName">Tycoon</div>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
-            <div id="soundToggle" onclick="toggleSound()" style="width:32px; height:32px; border-radius:50%; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:14px; cursor:pointer;">🔊</div>
+                <div id="adminBtn" onclick="openAdmin()" style="display:none; padding:5px 10px; border-radius:100px; background:rgba(255,204,51,0.2); border:1px solid var(--gold); color:var(--gold); font-size:11px; font-weight:800; cursor:pointer;">👑 Админ</div>
+            
+       <div id="soundToggle" onclick="toggleSound()" style="width:32px; height:32px; border-radius:50%; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:14px; cursor:pointer;">🔊</div>
             <div class="league-pill" id="leaguePill">⚡ Новичок</div>
         </div>
     </div>
@@ -777,6 +779,40 @@
         </div>
         <div id="topList"></div>
     </div>
+        <!-- ЭКРАН 5: ЗАДАНИЯ -->
+    <div class="screen" id="scr-tasks">
+        <div class="page-head">
+            <h2>Квесты и бонусы</h2>
+            <p>Выполняй задания и забирай награды</p>
+        </div>
+
+        <div class="promo-card" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+            <div>
+                <span class="promo-badge" id="dailyDayBadge">День 1</span>
+                <h3 style="margin-bottom:2px;">Ежедневный вход</h3>
+                <p id="dailyRewardText">Забери +500 монет за вход сегодня!</p>
+            </div>
+            <button id="dailyClaimBtn" onclick="claimDaily()" style="background:var(--gold); color:#000; border:none; padding:10px 14px; border-radius:12px; font-weight:800; font-size:12px; flex-shrink:0; cursor:pointer;">Забрать</button>
+        </div>
+
+        <div id="tasksList"></div>
+    </div>
+
+    <!-- ЭКРАН 6: АДМИН-ПАНЕЛЬ -->
+    <div class="screen" id="scr-admin">
+        <div class="page-head">
+            <h2>👑 Панель владельца</h2>
+            <p>Выдача призов победителям розыгрыша</p>
+        </div>
+
+        <div class="ref-code-box" style="flex-direction:column; align-items:stretch; gap:10px;">
+            <div style="font-size:11px; font-weight:700; color:var(--gold);">НАЧИСЛИТЬ МОНЕТЫ ИГРОКУ ПО КОДУ</div>
+            <input type="text" class="redeem-input" id="adminTargetCode" placeholder="Код игрока (например, TYCOON-33561)">
+            <input type="number" class="redeem-input" id="adminBonusAmount" placeholder="Сумма монет (например, 100000)">
+            <button class="primary-cta" style="margin-bottom:0;" onclick="adminSendCoins()">Отправить в базу</button>
+        </div>
+    </div>
+
 
     <div class="dock-wrap">
         <div class="dock">
@@ -787,6 +823,10 @@
             <div class="dock-tab" onclick="goTab('upgrades', this)">
                 <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
                 <span>Прокачка</span>
+            </div>
+            <div class="dock-tab" onclick="goTab('tasks', this)">
+                <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                <span>Задания</span>
             </div>
             <div class="dock-tab" onclick="goTab('friends', this)">
                 <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -803,11 +843,11 @@
         const ADSGRAM_BLOCK_ID = "66366";
         const BOT_USERNAME = "ai_clicker_kz_bot";
         const APP_SHORT_NAME = "Neo";
+        const ADMIN_ID = "6045733561";
+        const MY_CHANNEL_URL = "https://" + "t.me/" + BOT_USERNAME;
 
-        // Твоя база данных Supabase
         const SB_URL = "https://" + "grqmukxqbciaktjqlzrb.supabase.co";
         const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdycW11a3hxYmNpYWt0anFsenJiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2OTgzMzcsImV4cCI6MjExMzI3NDMzN30.mFBkni4E0M7Lo9Vk3pn3FqfwWuTQjuiS13iYQqcC1Cs";
-            
 
         let tg = {
             expand: function() {},
@@ -821,7 +861,6 @@
         let user = { id: Math.floor(100000 + Math.random() * 900000), first_name: "Boss" };
         let myCode = "TYCOON-" + String(user.id).slice(-5);
 
-        // Современный мягкий звук тапа
         let soundEnabled = true;
         let audioCtx = null;
 
@@ -851,7 +890,6 @@
             } catch (e) {}
         }
 
-        // Работа с облачной базой Supabase
         async function sbFetch(path, options) {
             const headers = {
                 "apikey": SB_KEY,
@@ -870,16 +908,18 @@
 
         async function syncWithCloud(isFirstLoad) {
             try {
-                const rows = await sbFetch("players?user_id=eq." + encodeURIComponent(String(user.id)));
-                if (rows && rows.length > 0) {
-                    const cloudBal = Number(rows[0].balance) || 0;
-                    if (isFirstLoad && cloudBal > state.balance) {
-                        const diff = Math.floor(cloudBal - state.balance);
-                        state.balance = cloudBal;
-                        renderStats();
-                        saveLocal();
-                        if (isFirstLoad && diff >= 5000) {
-                            tg.showAlert("🎉 Тебе начислено +" + diff.toLocaleString("ru-RU") + " монет за приглашённого друга!");
+                if (isFirstLoad) {
+                    const rows = await sbFetch("players?user_id=eq." + encodeURIComponent(String(user.id)));
+                    if (rows && rows.length > 0) {
+                        const cloudBal = Number(rows[0].balance) || 0;
+                        if (cloudBal > state.balance) {
+                            const diff = Math.floor(cloudBal - state.balance);
+                            state.balance = cloudBal;
+                            renderStats();
+                            saveLocal();
+                            if (diff >= 1000) {
+                                tg.showAlert("🎉 Тебе начислено +" + diff.toLocaleString("ru-RU") + " монет!");
+                            }
                         }
                     }
                 }
@@ -904,6 +944,13 @@
             document.head.appendChild(s);
         }
 
+        function checkAdminAccess() {
+            if (String(user.id) === String(ADMIN_ID)) {
+                const adm = document.getElementById("adminBtn");
+                if (adm) adm.style.display = "block";
+            }
+        }
+
         function initTelegram() {
             if (window.Telegram && window.Telegram.WebApp) {
                 tg = window.Telegram.WebApp;
@@ -915,6 +962,7 @@
                     document.getElementById("playerName").innerText = user.first_name;
                     document.getElementById("avaLetter").innerText = user.first_name[0].toUpperCase();
                     document.getElementById("myRefCode").innerText = myCode;
+                    checkAdminAccess();
                 }
                 syncWithCloud(true);
             }
@@ -934,10 +982,11 @@
         document.getElementById("playerName").innerText = user.first_name;
         document.getElementById("avaLetter").innerText = user.first_name[0].toUpperCase();
         document.getElementById("myRefCode").innerText = myCode;
+        checkAdminAccess();
 
         let savedData = null;
         try {
-            savedData = JSON.parse(localStorage.getItem("tycoon_v2_save"));
+            savedData = JSON.parse(localStorage.getItem("tycoon_v3_save"));
         } catch (e) {}
 
         let state = savedData || {
@@ -946,21 +995,28 @@
             maxEnergy: 1000,
             tapPower: 1,
             profitPerHour: 0,
+            multitapLvl: 0,
+            energyLvl: 0,
+            totalTaps: 0,
+            playSeconds: 0,
+            dailyDay: 1,
+            lastDailyDate: "",
+            completedTasks: [],
             codeUsed: false,
             lastVisit: Date.now(),
             cards: [
-                { id: 1, name: "Крипто-кофейня", ico: "☕", lvl: 0, price: 100, profit: 150 },
-                { id: 2, name: "GPU-ферма", ico: "🖥️", lvl: 0, price: 400, profit: 550 },
-                { id: 3, name: "Нейро-трейдер", ico: "🤖", lvl: 0, price: 1500, profit: 2100 },
-                { id: 4, name: "DeFi-протокол", ico: "💎", lvl: 0, price: 5000, profit: 7200 },
-                { id: 5, name: "Квантовый узел", ico: "⚛️", lvl: 0, price: 18000, profit: 26000 },
-                { id: 6, name: "Орбитальный банк", ico: "🛰️", lvl: 0, price: 65000, profit: 95000 }
+                { id: 1, name: "Крипто-кофейня", ico: "☕", lvl: 0, price: 250, profit: 40 },
+                { id: 2, name: "GPU-ферма", ico: "🖥️", lvl: 0, price: 1200, profit: 160 },
+                { id: 3, name: "Нейро-трейдер", ico: "🤖", lvl: 0, price: 5000, profit: 600 },
+                { id: 4, name: "DeFi-протокол", ico: "💎", lvl: 0, price: 22000, profit: 2400 },
+                { id: 5, name: "Квантовый узел", ico: "⚛️", lvl: 0, price: 95000, profit: 9500 },
+                { id: 6, name: "Орбитальный банк", ico: "🛰️", lvl: 0, price: 400000, profit: 38000 }
             ]
         };
 
         const now = Date.now();
         const secAway = Math.min(10800, Math.floor((now - (state.lastVisit || now)) / 1000));
-        if (secAway > 10 && state.profitPerHour > 0) {
+        if (secAway > 15 && state.profitPerHour > 0) {
             const offlineEarned = Math.floor((state.profitPerHour / 3600) * secAway);
             if (offlineEarned > 0) {
                 state.balance += offlineEarned;
@@ -975,7 +1031,7 @@
         function saveLocal() {
             state.lastVisit = Date.now();
             try {
-                localStorage.setItem("tycoon_v2_save", JSON.stringify(state));
+                localStorage.setItem("tycoon_v3_save", JSON.stringify(state));
             } catch (e) {}
         }
 
@@ -983,6 +1039,17 @@
             if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
             if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
             return Math.floor(n).toLocaleString("ru-RU");
+        }
+
+        function getLeagueInfo(bal) {
+            if (bal >= 50000000) return { name: "🌌 Император", goal: "MAX" };
+            if (bal >= 10000000) return { name: "👑 Крипто-Лорд", goal: "50M" };
+            if (bal >= 2500000)  return { name: "🔱 Кибер-Барон", goal: "10M" };
+            if (bal >= 500000)   return { name: "💎 Магнат", goal: "2.5M" };
+            if (bal >= 100000)   return { name: "🚀 Инвестор", goal: "500K" };
+            if (bal >= 25000)    return { name: "🔥 Трейдер", goal: "100K" };
+            if (bal >= 5000)     return { name: "⚡ Майнер", goal: "25K" };
+            return { name: "🌱 Новичок", goal: "5K" };
         }
 
         function renderStats() {
@@ -993,21 +1060,9 @@
             document.getElementById("enMax").innerText = state.maxEnergy;
             document.getElementById("enBar").style.width = (state.energy / state.maxEnergy * 100) + "%";
 
-            let league = "⚡ Новичок";
-            let goal = "10K";
-            if (state.balance >= 1000000) {
-                league = "👑 Крипто-Лорд";
-                goal = "MAX";
-            } else if (state.balance >= 100000) {
-                league = "💎 Магнат";
-                goal = "1M";
-            } else if (state.balance >= 10000) {
-                league = "🔥 Трейдер";
-                goal = "100K";
-            }
-
-            document.getElementById("leaguePill").innerText = league;
-            document.getElementById("goalStat").innerText = goal;
+            const l = getLeagueInfo(state.balance);
+            document.getElementById("leaguePill").innerText = l.name;
+            document.getElementById("goalStat").innerText = l.goal;
         }
 
         const rig = document.getElementById("coinRig");
@@ -1020,14 +1075,15 @@
                 rig.style.transform = "rotateX(0) rotateY(0) scale(1)";
             }, 130);
 
-            const gain = state.tapPower * turbo;
             if (state.energy < 1) {
                 if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
                 return;
             }
 
+            const gain = state.tapPower * turbo;
             state.balance += gain;
             state.energy -= 1;
+            state.totalTaps = (state.totalTaps || 0) + 1;
             if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
             playTapSound();
 
@@ -1047,8 +1103,21 @@
 
         function renderCards() {
             const box = document.getElementById("upgradesList");
-            box.innerHTML = state.cards.map(function(c, idx) {
-                const cost = Math.floor(c.price * Math.pow(1.48, c.lvl));
+            const mtCost = Math.floor(400 * Math.pow(1.85, state.multitapLvl));
+            const enCost = Math.floor(500 * Math.pow(1.85, state.energyLvl));
+
+            const boostHtml =
+                '<div class="u-card ' + (state.balance >= mtCost ? '' : 'locked') + '" onclick="buyBoost(\'tap\', ' + mtCost + ')" style="border-color:rgba(0,240,255,0.25);">' +
+                    '<div class="u-top"><div class="u-ico">👆</div><div><div class="u-name">Мультитап</div><div class="u-rate">+1 за каждый клик</div></div></div>' +
+                    '<div class="u-foot"><span class="u-lvl">LVL ' + state.multitapLvl + '</span><span class="u-cost">₿ ' + fmt(mtCost) + '</span></div>' +
+                '</div>' +
+                '<div class="u-card ' + (state.balance >= enCost ? '' : 'locked') + '" onclick="buyBoost(\'energy\', ' + enCost + ')" style="border-color:rgba(138,43,226,0.35);">' +
+                    '<div class="u-top"><div class="u-ico">🔋</div><div><div class="u-name">Лимит энергии</div><div class="u-rate">+500 к запасу</div></div></div>' +
+                    '<div class="u-foot"><span class="u-lvl">LVL ' + state.energyLvl + '</span><span class="u-cost">₿ ' + fmt(enCost) + '</span></div>' +
+                '</div>';
+
+            const cardsHtml = state.cards.map(function(c, idx) {
+                const cost = Math.floor(c.price * Math.pow(1.65, c.lvl));
                 const canBuy = state.balance >= cost;
                 return '<div class="u-card ' + (canBuy ? '' : 'locked') + '" onclick="buyCard(' + idx + ', ' + cost + ')">' +
                     '<div class="u-top">' +
@@ -1064,6 +1133,29 @@
                     '</div>' +
                 '</div>';
             }).join("");
+
+            box.innerHTML = boostHtml + cardsHtml;
+        }
+
+        function buyBoost(type, cost) {
+            if (state.balance < cost) {
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+                return;
+            }
+            state.balance -= cost;
+            if (type === "tap") {
+                state.multitapLvl += 1;
+                state.tapPower += 1;
+            } else {
+                state.energyLvl += 1;
+                state.maxEnergy += 500;
+                state.energy = state.maxEnergy;
+            }
+            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+            renderCards();
+            renderStats();
+            saveLocal();
+            syncWithCloud(false);
         }
 
         function buyCard(idx, cost) {
@@ -1074,12 +1166,141 @@
             state.balance -= cost;
             state.cards[idx].lvl += 1;
             state.profitPerHour += state.cards[idx].profit;
-            state.tapPower += 1;
             if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
             renderCards();
             renderStats();
             saveLocal();
             syncWithCloud(false);
+        }
+
+        const DAILY_REWARDS = [500, 1200, 2500, 4000, 6500, 10000, 15000];
+        const TASKS_DATA = [
+            { id: "time_3m", title: "Провести 3 минуты в игре", reward: 3000, ico: "⏱️", type: "time", target: 180 },
+            { id: "taps_500", title: "Сделать 500 тапов", reward: 2500, ico: "⚡", type: "taps", target: 500 },
+            { id: "upg_5", title: "Прокачать 5 уровней карточек", reward: 4000, ico: "📈", type: "upgrades", target: 5 },
+            { id: "sub_tg", title: "Подписаться на Telegram-канал", reward: 5000, ico: "📢", type: "link" },
+            { id: "share_fr", title: "Поделиться ссылкой с другом", reward: 4000, ico: "🚀", type: "share" },
+            { id: "watch_ad", title: "Посмотреть рекламный ролик", reward: 6000, ico: "🎬", type: "ad" }
+        ];
+
+        function getTotalUpgrades() {
+            return state.cards.reduce(function(sum, c) { return sum + c.lvl; }, 0);
+        }
+
+        function renderTasks() {
+            const today = new Date().toDateString();
+            const claimedToday = state.lastDailyDate === today;
+            const reward = DAILY_REWARDS[(state.dailyDay - 1) % DAILY_REWARDS.length];
+
+            document.getElementById("dailyDayBadge").innerText = "День " + state.dailyDay;
+            document.getElementById("dailyRewardText").innerText = claimedToday
+                ? "Награда на сегодня получена! Приходи завтра."
+                : ("Забери +" + reward.toLocaleString("ru-RU") + " монет за вход сегодня!");
+
+            const btn = document.getElementById("dailyClaimBtn");
+            btn.innerText = claimedToday ? "Готово ✓" : "Забрать";
+            btn.style.opacity = claimedToday ? "0.5" : "1";
+
+            document.getElementById("tasksList").innerHTML = TASKS_DATA.map(function(t) {
+                const done = state.completedTasks.indexOf(t.id) !== -1;
+                let progressText = "+" + t.reward.toLocaleString("ru-RU") + " монет";
+                let ready = true;
+
+                if (!done && t.type === "time") {
+                    const cur = Math.min(t.target, state.playSeconds || 0);
+                    ready = cur >= t.target;
+                    progressText += " • " + Math.floor(cur / 60) + ":" + String(cur % 60).padStart(2, "0") + " / 3:00";
+                } else if (!done && t.type === "taps") {
+                    const cur = Math.min(t.target, state.totalTaps || 0);
+                    ready = cur >= t.target;
+                    progressText += " • " + cur + " / " + t.target;
+                } else if (!done && t.type === "upgrades") {
+                    const cur = Math.min(t.target, getTotalUpgrades());
+                    ready = cur >= t.target;
+                    progressText += " • " + cur + " / " + t.target;
+                }
+
+                const btnBg = done ? "rgba(255,255,255,0.1)" : (ready ? "var(--gold)" : "rgba(255,255,255,0.08)");
+                const btnColor = done ? "#fff" : (ready ? "#000" : "var(--text-dim)");
+                const btnLabel = done ? "Готово ✓" : (ready ? "Забрать" : "В процессе");
+
+                return '<div class="rank-item" style="margin-bottom:10px;">' +
+                    '<div class="rank-left">' +
+                        '<div class="u-ico">' + t.ico + '</div>' +
+                        '<div>' +
+                            '<div style="font-size:13px; font-weight:700;">' + t.title + '</div>' +
+                            '<div style="font-size:11px; color:var(--gold); font-weight:700;">' + progressText + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<button onclick="runTask(\'' + t.id + '\')" style="background:' + btnBg + '; color:' + btnColor + '; border:none; padding:8px 12px; border-radius:10px; font-size:11px; font-weight:800; cursor:pointer; flex-shrink:0;">' + btnLabel + '</button>' +
+                '</div>';
+            }).join("");
+        }
+
+        function claimDaily() {
+            const today = new Date().toDateString();
+            if (state.lastDailyDate === today) {
+                tg.showAlert("Ты уже забрал ежедневную награду сегодня! Возвращайся завтра.");
+                return;
+            }
+            const reward = DAILY_REWARDS[(state.dailyDay - 1) % DAILY_REWARDS.length];
+            state.balance += reward;
+            state.lastDailyDate = today;
+            state.dailyDay = (state.dailyDay % 7) + 1;
+            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+            renderStats();
+            renderTasks();
+            saveLocal();
+            syncWithCloud(false);
+            tg.showAlert("🎁 Начислено +" + reward.toLocaleString("ru-RU") + " монет!");
+        }
+
+        function runTask(taskId) {
+            if (state.completedTasks.indexOf(taskId) !== -1) return;
+            const task = TASKS_DATA.find(function(x) { return x.id === taskId; });
+            if (!task) return;
+
+                     if (task.type === "time" && (state.playSeconds || 0) < task.target) {
+                tg.showAlert("Проведи в игре ещё немного времени до 3 минут!");
+                return;
+            }
+            if (task.type === "taps" && (state.totalTaps || 0) < task.target) {
+                tg.showAlert("Сделай ещё тапов до " + task.target + "!");
+                return;
+            }
+            if (task.type === "upgrades" && getTotalUpgrades() < task.target) {
+                tg.showAlert("Прокачай ещё карточки во вкладке «Прокачка»!");
+                return;
+            }
+
+            const finishTask = function() {
+                state.completedTasks.push(task.id);
+                state.balance += task.reward;
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+                renderStats();
+                renderTasks();
+                saveLocal();
+                syncWithCloud(false);
+                tg.showAlert("✅ Награда получена: +" + task.reward.toLocaleString("ru-RU") + " монет!");
+            };
+
+            if (task.type === "ad") {
+                if (AdController) {
+                    AdController.show().then(finishTask).catch(function() {
+                        tg.showAlert("Реклама пока не загрузилась, попробуй чуть позже.");
+                    });
+                } else {
+                    finishTask();
+                }
+            } else if (task.type === "share") {
+                shareInvite();
+                setTimeout(finishTask, 2000);
+            } else if (task.type === "link") {
+                tg.openTelegramLink(MY_CHANNEL_URL);
+                setTimeout(finishTask, 3000);
+            } else {
+                finishTask();
+            }
         }
 
         function triggerEnergyAd() {
@@ -1157,13 +1378,11 @@
                 const inviter = inviterRows[0];
                 const newInviterBalance = (Number(inviter.balance) || 0) + 5000;
 
-                // Начисляем +5000 пригласившему в базе Supabase
                 await sbFetch("players?user_id=eq." + encodeURIComponent(inviter.user_id), {
                     method: "PATCH",
                     body: { balance: newInviterBalance }
                 });
 
-                // Начисляем +5000 текущему игроку
                 state.codeUsed = true;
                 state.balance += 5000;
                 if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
@@ -1186,19 +1405,78 @@
                     box.innerHTML = '<div style="text-align:center; color:var(--text-dim); padding:20px; font-size:13px;">Пока в рейтинге пусто — стань первым!</div>';
                     return;
                 }
+                const prizes = ["🥇 Приз: +500K", "🥈 Приз: +250K", "🥉 Приз: +100K"];
                 box.innerHTML = rows.map(function(r, i) {
                     const isMe = String(r.user_id) === String(user.id);
                     const topClass = i === 0 ? "top1" : (i === 1 ? "top2" : (i === 2 ? "top3" : ""));
+                    const prizeTag = i < 3 ? '<div style="font-size:10px; color:var(--accent);">' + prizes[i] + '</div>' : '';
                     return '<div class="rank-item ' + (isMe ? 'is-me' : '') + '">' +
                         '<div class="rank-left">' +
                             '<div class="rank-pos ' + topClass + '">' + (i + 1) + '</div>' +
-                            '<div style="font-size:13px; font-weight:700;">' + (r.name || "Player") + (isMe ? " (Ты)" : "") + '</div>' +
+                            '<div>' +
+                                '<div style="font-size:13px; font-weight:700;">' + (r.name || "Player") + (isMe ? " (Ты)" : "") + '</div>' +
+                                prizeTag +
+                            '</div>' +
                         '</div>' +
                         '<div style="font-size:13px; font-weight:800; color:var(--gold);">₿ ' + fmt(Number(r.balance) || 0) + '</div>' +
                     '</div>';
                 }).join("");
             } catch (e) {
                 box.innerHTML = '<div style="text-align:center; color:var(--text-dim); padding:20px; font-size:13px;">Не удалось загрузить рейтинг.</div>';
+            }
+        }
+
+        function openAdmin() {
+            if (String(user.id) !== String(ADMIN_ID)) return;
+            document.querySelectorAll(".screen").forEach(function(s) { s.classList.remove("active"); });
+            document.querySelectorAll(".dock-tab").forEach(function(t) { t.classList.remove("active"); });
+            document.getElementById("scr-admin").classList.add("active");
+        }
+
+        async function adminSendCoins() {
+            if (String(user.id) !== String(ADMIN_ID)) return;
+            const targetCode = document.getElementById("adminTargetCode").value.trim().toUpperCase();
+            const amount = Number(document.getElementById("adminBonusAmount").value);
+            if (!targetCode || !amount || amount <= 0) {
+                tg.showAlert("Введи корректный код игрока и сумму монет!");
+                return;
+            }
+            try {
+                const rows = await sbFetch("players?ref_code=eq." + encodeURIComponent(targetCode));
+                if (!rows || rows.length === 0) {
+                    tg.showAlert("Игрок с кодом " + targetCode + " не найден в базе.");
+                    return;
+                }
+                const target = rows[0];
+                const updatedBal = (Number(target.balance) || 0) + amount;
+                await sbFetch("players?user_id=eq." + encodeURIComponent(target.user_id), {
+                    method: "PATCH",
+                    body: { balance: updatedBal }
+                });
+                if (String(target.user_id) === String(user.id)) {
+                    state.balance = updatedBal;
+                    renderStats();
+                    saveLocal();
+                }
+                tg.showAlert("✅ Начислено +" + amount.toLocaleString("ru-RU") + " монет игроку " + target.name + " (" + targetCode + ")!");
+            } catch (e) {
+                tg.showAlert("Ошибка при начислении монет.");
+            }
+        }
+
+        async function adminResetMe() {
+            if (String(user.id) !== String(ADMIN_ID)) return;
+            try {
+                await sbFetch("players?user_id=eq." + encodeURIComponent(String(user.id)), {
+                    method: "PATCH",
+                    body: { balance: 0, profit_per_hour: 0 }
+                });
+                localStorage.removeItem("tycoon_v2_save");
+                localStorage.removeItem("tycoon_v3_save");
+                tg.showAlert("🔄 Твой прогресс полностью обнулён! Сейчас игра перезагрузится с чистого листа.");
+                location.reload();
+            } catch (e) {
+                tg.showAlert("Ошибка при обнулении базы.");
             }
         }
 
@@ -1214,17 +1492,22 @@
             if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
 
             if (id === "upgrades") renderCards();
+            if (id === "tasks") renderTasks();
             if (id === "top") renderTop();
         }
 
         setInterval(function() {
+            state.playSeconds = (state.playSeconds || 0) + 1;
             if (state.energy < state.maxEnergy) {
-                state.energy = Math.min(state.maxEnergy, state.energy + 1);
+                state.energy = Math.min(state.maxEnergy, state.energy + 5);
             }
             if (state.profitPerHour > 0) {
                 state.balance += state.profitPerHour / 3600;
             }
             renderStats();
+            if (document.getElementById("scr-tasks").classList.contains("active")) {
+                renderTasks();
+            }
         }, 1000);
 
         setInterval(function() {
@@ -1236,3 +1519,7 @@
     </script>
 </body>
 </html>
+
+
+                                                            
+                    

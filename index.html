@@ -371,3 +371,196 @@
       document.getElementById('mascotText').textContent = `«Ура-а! Выпало: ${won.name}! Сугой!»`;
 
       document.getElementById('
+document.getElementById('dName').textContent = won.name;
+      document.getElementById('dStats').textContent = `Атака: +${won.atk} • Броня: +${won.def}`;
+      document.getElementById('dropModal').classList.add('open');
+    }, 3350);
+  }
+
+  function autoEquipBest() {
+    let bestW = null, bestA = null;
+    state.inv.forEach(id => {
+      const it = ITEMS.find(x => x.id === id);
+      if (it.type === 'weapon' && (!bestW || it.atk > bestW.atk)) bestW = it;
+      if (it.type === 'armor' && (!bestA || it.def > bestA.def)) bestA = it;
+    });
+    if (bestW) state.eqW = bestW.id;
+    if (bestA) state.eqA = bestA.id;
+  }
+
+  function getStats() {
+    const w = ITEMS.find(x => x.id === state.eqW) || { atk: 5, def: 0, name: 'Кулаки' };
+    const a = ITEMS.find(x => x.id === state.eqA) || { atk: 0, def: 0, name: 'Нет' };
+    return { atk: 5 + w.atk + a.atk, def: w.def + a.def, wName: w.name, aName: a.name };
+  }
+
+  function startBattle() {
+    if (fighting) return;
+    unlockAudio();
+    fighting = true;
+    document.getElementById('btnFight').disabled = true;
+    const st = getStats();
+    let pHp = 100 + st.def * 4, pMax = pHp;
+    const scale = 1 + Math.floor(state.rating / 50) * 0.35;
+    let eHp = Math.floor(85 * scale), eMax = eHp;
+    const eAtk = Math.floor(11 * scale);
+
+    const log = document.getElementById('bLog');
+    log.innerHTML = `<div>⚔️ Дуэль началась! Соперник (Ур.${Math.floor(state.rating / 50) + 1})</div>`;
+
+    const timer = setInterval(() => {
+      const crit = Math.random() < 0.25;
+      const dmgP = Math.floor(st.atk * (crit ? 1.7 : 1));
+      eHp = Math.max(0, eHp - dmgP);
+      document.getElementById('pAvatar').style.transform = 'translateX(12px)';
+      setTimeout(() => document.getElementById('pAvatar').style.transform = 'none', 150);
+      log.innerHTML = `<div>🟢 Ты нанёс ${dmgP} урона ${crit ? '💥КРИТ!' : ''}</div>` + log.innerHTML;
+
+      updateHpUI(pHp, pMax, eHp, eMax);
+      if (eHp <= 0) {
+        clearInterval(timer); fighting = false;
+        const winCoins = 120 + Math.floor(state.rating * 0.5);
+        state.coins += winCoins; state.rating += 15;
+        playWinSound(); burstConfetti();
+        document.getElementById('mascotText').textContent = '«Ятта! Победа за нами, Сэмпай!»';
+        log.innerHTML = `<div style="color:var(--gold)">🏆 ПОБЕДА! +${winCoins} 🪙 и +15 🏆</div>` + log.innerHTML;
+        save(); renderAll(); return;
+      }
+
+      setTimeout(() => {
+        if (!fighting) return;
+        const dmgE = Math.max(3, eAtk - Math.floor(st.def * 0.4));
+        pHp = Math.max(0, pHp - dmgE);
+        document.getElementById('eAvatar').style.transform = 'translateX(-12px)';
+        setTimeout(() => document.getElementById('eAvatar').style.transform = 'none', 150);
+        log.innerHTML = `<div>🔴 Враг нанёс ${dmgE} урона</div>` + log.innerHTML;
+        updateHpUI(pHp, pMax, eHp, eMax);
+
+        if (pHp <= 0) {
+          clearInterval(timer); fighting = false;
+          state.rating = Math.max(0, state.rating - 5);
+          document.getElementById('mascotText').textContent = '«Ой-ой! Открой кейс, чтобы стать сильнее!»';
+          log.innerHTML = `<div style="color:var(--accent)">💀 ПОРАЖЕНИЕ! Улучши экипировку в кейсах!</div>` + log.innerHTML;
+          save(); renderAll();
+        }
+      }, 350);
+    }, 800);
+  }
+
+  function updateHpUI(p, pm, e, em) {
+    document.getElementById('pHpBar').style.width = (p / pm * 100) + '%';
+    document.getElementById('pHpTxt').textContent = `${p}/${pm} HP`;
+    document.getElementById('eHpBar').style.width = (e / em * 100) + '%';
+    document.getElementById('eHpTxt').textContent = `${e}/${em} HP`;
+  }
+
+  function selectForUpgrade(invIdx) {
+    selectedUpgIdx = invIdx;
+    const it = ITEMS.find(x => x.id === state.inv[invIdx]);
+    const chance = it.rar === 1 ? 65 : (it.rar === 2 ? 45 : 30);
+    document.getElementById('upgChanceTxt').textContent = chance + '%';
+    document.getElementById('upgSelectedInfo').textContent = `Выбрано: ${it.ico} ${it.name} (Шанс: ${chance}%)`;
+    document.getElementById('btnDoUpgrade').disabled = false;
+  }
+
+  function runUpgrade() {
+    if (selectedUpgIdx < 0) return;
+    unlockAudio();
+    const curId = state.inv[selectedUpgIdx];
+    const curIdx = ITEMS.findIndex(x => x.id === curId);
+    if (curIdx >= ITEMS.length - 1) return;
+
+    const chance = ITEMS[curIdx].rar === 1 ? 0.65 : (ITEMS[curIdx].rar === 2 ? 0.45 : 0.30);
+    const wheel = document.getElementById('upgWheel');
+    wheel.style.transition = 'transform 1.2s ease-out';
+    wheel.style.transform = `rotate(${720 + Math.random() * 360}deg)`;
+
+    document.getElementById('btnDoUpgrade').disabled = true;
+    setTimeout(() => {
+      wheel.style.transition = 'none'; wheel.style.transform = 'rotate(0deg)';
+      if (Math.random() < chance) {
+        state.inv[selectedUpgIdx] = ITEMS[curIdx + 1].id;
+        autoEquipBest(); save(); playWinSound(); burstConfetti();
+        alert(`🎉 УСПЕХ! Получен предмет: ${ITEMS[curIdx + 1].name}!`);
+      } else {
+        atRiskIdx = selectedUpgIdx;
+        document.getElementById('saveItemModal').classList.add('open');
+      }
+      selectedUpgIdx = -1;
+      renderAll();
+    }, 1250);
+  }
+
+  function burnItem() {
+    if (atRiskIdx >= 0) state.inv.splice(atRiskIdx, 1);
+    atRiskIdx = -1; autoEquipBest(); save();
+    closeModal('saveItemModal'); renderAll();
+  }
+
+  function openDailyModal() {
+    const can = Date.now() - state.lastDaily > 86400000;
+    document.getElementById('btnClaimDaily').disabled = !can;
+    document.getElementById('btnClaimDaily').textContent = can ? 'Забрать +250 🪙' : 'Уже получено сегодня';
+    document.getElementById('dailyModal').classList.add('open');
+  }
+  function claimDaily() {
+    state.coins += 250; state.lastDaily = Date.now();
+    playWinSound(); save(); closeModal('dailyModal'); renderAll();
+  }
+
+  function goTab(id, btn) {
+    unlockAudio();
+    document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('pane-' + id).classList.add('active'); btn.classList.add('active');
+    renderAll();
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  function renderAll() {
+    const st = getStats();
+    const lg = state.rating >= 300 ? '💎 Алмаз' : (state.rating >= 150 ? '🥇 Золото' : (state.rating >= 50 ? '🥈 Серебро' : '🥉 Бронза'));
+    document.getElementById('hCoins').textContent = Math.floor(state.coins);
+    document.getElementById('hLeague').textContent = `${lg} • ${state.rating} 🏆`;
+
+    const c = CASES[state.activeCase];
+    document.getElementById('cTitle').textContent = c.name;
+    document.getElementById('cCost').textContent = c.cost;
+    document.getElementById('btnSpin').disabled = spinning || state.coins < c.cost;
+    document.getElementById('btnAdSpin').disabled = spinning;
+
+    document.getElementById('casesList').innerHTML = CASES.map(x => `
+      <div class="card" style="${x.id === state.activeCase ? 'border-color:var(--cyan);' : ''}">
+        <div><h4>${x.name}</h4><p>${x.desc}</p></div>
+        <button class="btn ${x.id === state.activeCase ? 'btn-gold' : 'btn-pink'}" style="min-width:80px;" onclick="state.activeCase=${x.id}; renderTrack(ITEMS[0]); renderAll();">${x.id === state.activeCase ? 'Выбран' : x.cost + ' 🪙'}</button>
+      </div>
+    `).join('');
+
+    document.getElementById('pAtk').textContent = st.atk;
+    document.getElementById('pDef').textContent = st.def;
+    document.getElementById('btnFight').disabled = fighting;
+    document.getElementById('eqWName').textContent = st.wName;
+    document.getElementById('eqAName').textContent = st.aName;
+
+    const invHtml = state.inv.map((id, idx) => {
+      const it = ITEMS.find(x => x.id === id);
+      const canUp = it.rar < 4;
+      return `<div class="card"><div><h4>${it.ico} ${it.name}</h4><p>Атака: +${it.atk} • Броня: +${it.def}</p></div>
+        ${canUp ? `<button class="btn btn-green" style="min-width:80px;" onclick="selectForUpgrade(${idx})">Выбрать</button>` : '<span style="color:var(--gold);font-size:11px;">МАКС</span>'}</div>`;
+    }).join('');
+    document.getElementById('upgInvList').innerHTML = invHtml;
+
+    document.getElementById('bagList').innerHTML = state.inv.map(id => {
+      const it = ITEMS.find(x => x.id === id);
+      const isEq = state.eqW === id || state.eqA === id;
+      return `<div class="card"><div><h4>${it.ico} ${it.name}</h4><p>Атака: +${it.atk} • Броня: +${it.def}</p></div>
+        <span style="color:${isEq ? 'var(--green)' : 'var(--muted)'}; font-size:11px; font-weight:800;">${isEq ? 'НАДЕТО' : 'В РЮКЗАКЕ'}</span></div>`;
+    }).join('');
+  }
+
+  AdManager.init();
+  renderTrack(ITEMS[0]);
+  renderAll();
+</script>
+</body>
+</html>

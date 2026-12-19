@@ -1,1 +1,373 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cyber Arena: Anime Cases & Duels</title>
+<script>
+  [
+    ['https:/', 'telegram.org/js/telegram-web-app.js'].join('/'),
+    ['https:/', 'sad.adsgram.ai/js/sad.min.js'].join('/')
+  ].forEach(u => document.write('<scr'+'ipt src="'+u+'"></scr'+'ipt>'));
+</script>
+<style>
+  :root {
+    --bg: #080a10; --panel: #111522; --card: #192034; --border: #2a3555;
+    --accent: #ff3d71; --cyan: #00e5ff; --gold: #ffd740; --green: #00e676;
+    --text: #f4f6fb; --muted: #8a96b3;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 
+  .hud { background: var(--panel); border-bottom: 1px solid var(--border); padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; }
+  .hud-pills { display: flex; gap: 6px; align-items: center; }
+  .pill { background: var(--card); border: 1px solid var(--border); padding: 5px 10px; border-radius: 16px; font-size: 12px; font-weight: 800; }
+  .pill.gold { color: var(--gold); }
+  .pill.league { color: var(--cyan); font-size: 11px; }
+  .hud-btns { display: flex; gap: 5px; }
+  .icon-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); width: 32px; height: 32px; border-radius: 50%; font-size: 14px; cursor: pointer; }
+
+  .mascot-bar { background: linear-gradient(90deg, rgba(255, 61, 113, 0.2), rgba(0, 229, 255, 0.14)); border-bottom: 1px solid var(--border); padding: 6px 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .anime-portrait { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--accent); background: #1a1025; overflow: hidden; flex-shrink: 0; transition: transform 0.2s; box-shadow: 0 0 12px rgba(255, 61, 113, 0.4); }
+  .mascot-bar:active .anime-portrait { transform: scale(1.12); }
+  .mascot-msg { font-size: 11px; color: #ff80ab; font-weight: 700; line-height: 1.25; }
+  .mascot-sub { font-size: 9px; color: var(--muted); margin-top: 2px; }
+
+  .main { flex: 1; overflow-y: auto; padding: 10px 12px 72px; }
+  .pane { display: none; }
+  .pane.active { display: block; }
+
+  .roulette-box { position: relative; width: 100%; height: 92px; background: #0c0f1a; border: 2px solid var(--border); border-radius: 12px; overflow: hidden; margin: 8px 0 10px; }
+  .pin { position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; background: var(--gold); transform: translateX(-50%); z-index: 10; box-shadow: 0 0 8px var(--gold); }
+  .track { display: flex; height: 100%; align-items: center; }
+  .r-item { flex: 0 0 86px; height: 78px; margin: 0 4px; background: var(--card); border-radius: 9px; border-bottom: 4px solid #78909c; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 26px; }
+  .r-item span { font-size: 9px; font-weight: 700; margin-top: 3px; text-align: center; }
+
+  .rar-1 { border-color: #90a4ae !important; }
+  .rar-2 { border-color: #00b0ff !important; background: linear-gradient(180deg, #192034, #01579b) !important; }
+  .rar-3 { border-color: #d500f9 !important; background: linear-gradient(180deg, #192034, #4a148c) !important; }
+  .rar-4 { border-color: #ffd740 !important; background: linear-gradient(180deg, #192034, #e65100) !important; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .btn { border: none; border-radius: 10px; padding: 10px 8px; font-size: 12px; font-weight: 800; color: #fff; cursor: pointer; text-align: center; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-pink { background: linear-gradient(135deg, #ff3d71, #c51162); }
+  .btn-blue { background: linear-gradient(135deg, #00b0ff, #0277bd); }
+  .btn-gold { background: linear-gradient(135deg, #ffd740, #ff8f00); color: #111; }
+  .btn-green { background: linear-gradient(135deg, #00e676, #00a152); color: #050811; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card h4 { font-size: 13px; margin-bottom: 2px; }
+  .card p { font-size: 11px; color: var(--muted); }
+
+  .arena-stage { background: radial-gradient(circle at 50% 30%, #231938, #0d111c); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .fighters { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .fighter { width: 44%; text-align: center; background: rgba(0,0,0,0.35); padding: 8px; border-radius: 10px; border: 1px solid var(--border); }
+  .f-ico { font-size: 38px; transition: transform 0.15s; }
+  .hp-bar { width: 100%; height: 8px; background: #263238; border-radius: 4px; overflow: hidden; margin: 6px 0 4px; }
+  .hp-fill { height: 100%; background: var(--green); transition: width 0.2s; }
+  .battle-log { background: #090c14; border: 1px solid var(--border); border-radius: 8px; padding: 7px; height: 75px; overflow-y: auto; font-size: 11px; color: #b0bec5; font-family: monospace; }
+
+  .upg-wheel { width: 140px; height: 140px; border-radius: 50%; margin: 10px auto; border: 8px solid #263238; position: relative; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: var(--cyan); }
+  .upg-pointer { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-size: 18px; color: var(--gold); }
+
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--panel); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 6px 8px; gap: 5px; z-index: 30; }
+  .nav-btn { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 8px 2px; border-radius: 9px; font-size: 11px; font-weight: 800; cursor: pointer; }
+  .nav-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .modal { position: fixed; inset: 0; background: rgba(5,7,12,0.9); z-index: 100; display: none; align-items: center; justify-content: center; padding: 18px; }
+  .modal.open { display: flex; }
+  .modal-box { background: var(--panel); border: 2px solid var(--gold); border-radius: 16px; padding: 18px; width: 100%; max-width: 320px; text-align: center; }
+  .confetti { position: fixed; top: -20px; font-size: 20px; z-index: 150; pointer-events: none; animation: fall 1.8s linear forwards; }
+  @keyframes fall { to { transform: translateY(105vh) rotate(360deg); opacity: 0; } }
+</style>
+</head>
+<body>
+
+  <div class="hud">
+    <div class="hud-pills">
+      <div class="pill gold">🪙 <span id="hCoins">600</span></div>
+      <div class="pill league" id="hLeague">🥉 Бронза • 0 🏆</div>
+    </div>
+    <div class="hud-btns">
+      <button class="icon-btn" id="btnSnd" onclick="toggleAudio()">🔊</button>
+      <button class="icon-btn" onclick="openDailyModal()">🎁</button>
+    </div>
+  </div>
+
+  <div class="mascot-bar" onclick="petMascot()">
+    <div class="anime-portrait">
+      <svg viewBox="0 0 100 100" width="48" height="48">
+        <path d="M18 45 Q12 85 28 95 L72 95 Q88 85 82 45 Z" fill="#ff4081"/>
+        <rect x="8" y="34" width="12" height="26" rx="6" fill="#00e5ff"/>
+        <rect x="80" y="34" width="12" height="26" rx="6" fill="#00e5ff"/>
+        <path d="M14 38 Q50 5 86 38" stroke="#00e5ff" stroke-width="5" fill="none"/>
+        <path d="M26 36 Q26 78 50 82 Q74 78 74 36 Z" fill="#ffe0bd"/>
+        <path d="M22 42 Q35 16 50 22 Q65 16 78 42 Q64 32 50 44 Q36 32 22 42 Z" fill="#ff80ab"/>
+        <ellipse cx="38" cy="54" rx="5.5" ry="7" fill="#1a1025"/>
+        <ellipse cx="62" cy="54" rx="5.5" ry="7" fill="#1a1025"/>
+        <circle cx="36" cy="51" r="2.2" fill="#00e5ff"/>
+        <circle cx="60" cy="51" r="2.2" fill="#00e5ff"/>
+        <ellipse cx="32" cy="63" rx="4" ry="2" fill="#ff8a80" opacity="0.7"/>
+        <ellipse cx="68" cy="63" rx="4" ry="2" fill="#ff8a80" opacity="0.7"/>
+        <path d="M45 67 Q50 73 55 67" stroke="#d81b60" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div>
+      <div class="mascot-msg" id="mascotText">«Приветик, Сэмпай! Открой кейс или нажми на меня!»</div>
+      <div class="mascot-sub">Нажми для бонусных монет ✨</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div id="pane-cases" class="pane active">
+      <div style="font-size:13px; font-weight:800; color:var(--cyan); text-align:center;" id="cTitle">📦 Кейс «Новобранец»</div>
+      <div class="roulette-box"><div class="pin"></div><div class="track" id="track"></div></div>
+      <div class="grid-2">
+        <button class="btn btn-pink" id="btnSpin" onclick="spinCase(false)">Открыть • <span id="cCost">100</span> 🪙</button>
+        <button class="btn btn-blue" id="btnAdSpin" onclick="AdManager.show('free_case')">📺 Бесплатно (AD)</button>
+      </div>
+      <div id="casesList"></div>
+    </div>
+
+    <div id="pane-arena" class="pane">
+      <div class="arena-stage">
+        <div class="fighters">
+          <div class="fighter">
+            <div style="font-size:10px; color:var(--cyan); font-weight:800;">ТЫ (⚔️<span id="pAtk">10</span> 🛡️<span id="pDef">2</span>)</div>
+            <div class="f-ico" id="pAvatar">🥷</div>
+            <div class="hp-bar"><div class="hp-fill" id="pHpBar" style="width:100%"></div></div>
+            <div style="font-size:10px;" id="pHpTxt">100 / 100 HP</div>
+          </div>
+          <div style="font-weight:900; color:var(--accent);">VS</div>
+          <div class="fighter">
+            <div style="font-size:10px; color:#ff8a65; font-weight:800;" id="eName">Кибер-панк</div>
+            <div class="f-ico" id="eAvatar">🤖</div>
+            <div class="hp-bar"><div class="hp-fill" id="eHpBar" style="width:100%; background:var(--accent);"></div></div>
+            <div style="font-size:10px;" id="eHpTxt">90 / 90 HP</div>
+          </div>
+        </div>
+        <button class="btn btn-pink" style="width:100%; margin-bottom:8px;" id="btnFight" onclick="startBattle()">⚔️ НАЧАТЬ ДУЭЛЬ НА АРЕНЕ</button>
+        <div class="battle-log" id="bLog">Нажмите «Начать дуэль», чтобы сразиться за монеты и кубки!</div>
+      </div>
+    </div>
+
+    <div id="pane-upgrade" class="pane">
+      <div class="card" style="flex-direction:column; text-align:center;">
+        <h4>🎡 Квантовый Апгрейдер</h4>
+        <p>Выберите предмет из рюкзака и рискните улучшить его до следующей редкости!</p>
+        <div class="upg-wheel" id="upgWheel"><div class="upg-pointer">▼</div><span id="upgChanceTxt">50%</span></div>
+        <div id="upgSelectedInfo" style="font-size:12px; color:var(--gold); margin-bottom:8px;">Предмет не выбран</div>
+        <button class="btn btn-green" style="width:100%;" id="btnDoUpgrade" onclick="runUpgrade()" disabled>Запустить апгрейд</button>
+      </div>
+      <div id="upgInvList"></div>
+    </div>
+
+    <div id="pane-bag" class="pane">
+      <div class="card">
+        <div><h4>🧑‍🚀 Экипировка бойца</h4><p>Оружие: <b id="eqWName">Нет</b> • Броня: <b id="eqAName">Нет</b></p></div>
+        <button class="btn btn-blue" style="min-width:85px;" onclick="AdManager.show('bonus_coins')">📺 +300 🪙</button>
+      </div>
+      <div id="bagList"></div>
+    </div>
+  </div>
+  <div class="nav">
+    <button class="nav-btn active" onclick="goTab('cases', this)">📦 Кейсы</button>
+    <button class="nav-btn" onclick="goTab('arena', this)">⚔️ Арена</button>
+    <button class="nav-btn" onclick="goTab('upgrade', this)">🎡 Апгрейд</button>
+    <button class="nav-btn" onclick="goTab('bag', this)">🎒 Боец</button>
+  </div>
+
+  <div class="modal" id="dropModal">
+    <div class="modal-box">
+      <div style="font-size:11px; color:var(--gold); font-weight:800;">✨ СУГОЙ! ВЫПАЛ ПРЕДМЕТ! ✨</div>
+      <div style="font-size:58px; margin:8px 0;" id="dIco">🗡️</div>
+      <div style="font-size:17px; font-weight:900;" id="dName">Плазма-клинок</div>
+      <div style="font-size:12px; color:var(--cyan); margin:4px 0 14px;" id="dStats">+15 Атака</div>
+      <button class="btn btn-blue" style="width:100%; margin-bottom:8px;" onclick="AdManager.show('double_drop')">📺 Забрать x2 предмета (AD)</button>
+      <button class="btn btn-pink" style="width:100%;" onclick="closeModal('dropModal')">В рюкзак</button>
+    </div>
+  </div>
+
+  <div class="modal" id="saveItemModal">
+    <div class="modal-box" style="border-color:var(--accent);">
+      <div style="font-size:12px; color:var(--accent); font-weight:900;">⚠️ СБОЙ АПГРЕЙДА!</div>
+      <p style="font-size:12px; color:var(--muted); margin:8px 0 14px;">Предмет нестабилен и сейчас сгорит! Вы можете спасти его:</p>
+      <button class="btn btn-blue" style="width:100%; margin-bottom:8px;" onclick="AdManager.show('rescue_item')">📺 Спасти за рекламу (AD)</button>
+      <button class="btn btn-gold" style="width:100%; margin-bottom:8px;" onclick="alert('Оплата за Stars подключается через Cloudflare Worker!')">⭐ Спасти за 15 Stars</button>
+      <button class="btn" style="width:100%; background:#263238;" onclick="burnItem()">Отпустить (сгорит)</button>
+    </div>
+  </div>
+
+  <div class="modal" id="dailyModal">
+    <div class="modal-box">
+      <div style="font-size:14px; font-weight:900; color:var(--gold); margin-bottom:6px;">🎁 ЕЖЕДНЕВНЫЙ БОНУС</div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:14px;">Заходите каждый день, чтобы получать бесплатные монеты для открытия кейсов!</p>
+      <button class="btn btn-green" style="width:100%; margin-bottom:8px;" id="btnClaimDaily" onclick="claimDaily()">Забрать +250 🪙</button>
+      <button class="btn" style="width:100%; background:#263238;" onclick="closeModal('dailyModal')">Закрыть</button>
+    </div>
+  </div>
+
+<script>
+  const tg = window.Telegram?.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  // Универсальный MP3-звук для Android и iPhone
+  const bgmUrl = ['https:/', ['archive.org/download', 'TetrisThemeMusic'].join('/'), 'Tetris.mp3'].join('/');
+  const winUrl = ['https:/', ['upload.wiki', 'media.org'].join(''), 'wikipedia/commons/transcoded/3/34/Sound_Effect_-_Door_Bell.ogg/Sound_Effect_-_Door_Bell.ogg.mp3'].join('/');
+
+  const bgmAudio = new Audio(bgmUrl);
+  bgmAudio.loop = true;
+  bgmAudio.volume = 0.25;
+
+  const winAudio = new Audio(winUrl);
+  winAudio.volume = 0.6;
+
+  let soundEnabled = true;
+  let audioUnlocked = false;
+
+  function unlockAudio() {
+    if (!audioUnlocked && soundEnabled) {
+      audioUnlocked = true;
+      bgmAudio.play().catch(() => {});
+    }
+  }
+  document.addEventListener('pointerdown', unlockAudio, { once: true });
+
+  function toggleAudio() {
+    soundEnabled = !soundEnabled;
+    document.getElementById('btnSnd').textContent = soundEnabled ? '🔊' : '🔇';
+    if (soundEnabled) {
+      bgmAudio.play().catch(() => {});
+    } else {
+      bgmAudio.pause();
+    }
+  }
+
+  function playWinSound() {
+    if (!soundEnabled) return;
+    winAudio.currentTime = 0;
+    winAudio.play().catch(() => {});
+  }
+
+  const MASCOT_LINES = [
+    '«Ятта! Сэмпай, ты самый лучший! Держи +5 🪙!»',
+    '«Сугой! Давай выбьем легендарную пушку!»',
+    '«Ня-я! Удача сегодня на нашей стороне!»',
+    '«Кавай! На Арене тебя никто не победит!»'
+  ];
+
+  function petMascot() {
+    unlockAudio();
+    playWinSound();
+    const txt = MASCOT_LINES[Math.floor(Math.random() * MASCOT_LINES.length)];
+    document.getElementById('mascotText').textContent = txt;
+    state.coins += 5;
+    document.getElementById('hCoins').textContent = Math.floor(state.coins);
+  }
+
+  function burstConfetti() {
+    const icons = ['✨', '🌸', '💖', '⭐', '🎉'];
+    for (let i = 0; i < 18; i++) {
+      const el = document.createElement('div');
+      el.className = 'confetti';
+      el.textContent = icons[i % icons.length];
+      el.style.left = (Math.random() * 92) + 'vw';
+      el.style.animationDuration = (1.2 + Math.random() * 0.8) + 's';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2000);
+    }
+  }
+
+  const ITEMS = [
+    { id: 'w1', name: 'Шокер-дубинка', ico: '🦯', type: 'weapon', rar: 1, atk: 8, def: 0 },
+    { id: 'a1', name: 'Куртка рейдера', ico: '🧥', type: 'armor', rar: 1, atk: 0, def: 3 },
+    { id: 'w2', name: 'Лазерный пистолет', ico: '🔫', type: 'weapon', rar: 2, atk: 18, def: 0 },
+    { id: 'a2', name: 'Бронежилет «Щит»', ico: '🦺', type: 'armor', rar: 2, atk: 0, def: 8 },
+    { id: 'w3', name: 'Плазменная катана', ico: '🗡️', type: 'weapon', rar: 3, atk: 36, def: 0 },
+    { id: 'a3', name: 'Кибер-экзоскелет', ico: '🦾', type: 'armor', rar: 3, atk: 5, def: 18 },
+    { id: 'w4', name: 'Аннигилятор Омега', ico: '⚡', type: 'weapon', rar: 4, atk: 75, def: 5 }
+  ];
+
+  const CASES = [
+    { id: 0, name: '📦 Кейс «Новобранец»', cost: 100, desc: 'Стартовое оружие и броня', w: [45, 40, 10, 4, 1, 0, 0] },
+    { id: 1, name: '⚡ Кейс «Наёмник»', cost: 400, desc: 'Высокий шанс на редкие стволы', w: [10, 15, 35, 25, 10, 4, 1] },
+    { id: 2, name: '👑 Кейс «Легенда Арены»', cost: 1500, desc: 'Только редкие, эпические и мифические вещи!', w: [0, 0, 20, 25, 28, 19, 8] }
+  ];
+
+  const SAVE_KEY = 'cyber_arena_anime_v2';
+  let state = { coins: 600, rating: 0, activeCase: 0, inv: ['w1', 'a1'], eqW: 'w1', eqA: 'a1', lastDaily: 0 };
+  try { state = { ...state, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
+  function save() { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
+  const AdManager = {
+    ctrl: null,
+    init() { if (window.Adsgram) this.ctrl = window.Adsgram.init({ blockId: "66366" }); },
+    show(act) {
+      if (this.ctrl) {
+        this.ctrl.show().then(() => this.reward(act)).catch(() => this.reward(act));
+      } else { this.reward(act); }
+    },
+    reward(act) {
+      if (act === 'free_case') spinCase(true);
+      else if (act === 'double_drop' && lastDrop) {
+        state.inv.push(lastDrop.id); closeModal('dropModal'); save(); renderAll();
+      } else if (act === 'rescue_item') {
+        closeModal('saveItemModal'); renderAll();
+      } else if (act === 'bonus_coins') {
+        state.coins += 300; save(); renderAll();
+      }
+    }
+  };
+
+  let spinning = false, lastDrop = null, fighting = false, selectedUpgIdx = -1, atRiskIdx = -1;
+
+  function rollCase(c) {
+    const sum = c.w.reduce((a, b) => a + b, 0);
+    let r = Math.random() * sum;
+    for (let i = 0; i < ITEMS.length; i++) {
+      if (r < c.w[i]) return ITEMS[i];
+      r -= c.w[i];
+    }
+    return ITEMS[0];
+  }
+
+  function renderTrack(win) {
+    const tr = document.getElementById('track');
+    tr.style.transition = 'none'; tr.style.transform = 'translateX(0px)';
+    let h = '';
+    for (let i = 0; i < 40; i++) {
+      const it = (i === 34) ? win : rollCase(CASES[state.activeCase]);
+      h += `<div class="r-item rar-${it.rar}">${it.ico}<span>${it.name}</span></div>`;
+    }
+    tr.innerHTML = h;
+  }
+
+  function spinCase(free) {
+    if (spinning) return;
+    unlockAudio();
+    const c = CASES[state.activeCase];
+    if (!free) {
+      if (state.coins < c.cost) return;
+      state.coins -= c.cost;
+    }
+    spinning = true; renderAll();
+    const won = rollCase(c); lastDrop = won;
+    renderTrack(won);
+
+    const tr = document.getElementById('track');
+    const offset = (34 * 94) + 47 - (tr.parentElement.clientWidth / 2);
+    requestAnimationFrame(() => {
+      tr.style.transition = 'transform 3.2s cubic-bezier(0.12, 0.85, 0.2, 1)';
+      tr.style.transform = `translateX(-${offset}px)`;
+    });
+
+    setTimeout(() => {
+      spinning = false;
+      state.inv.push(won.id);
+      autoEquipBest(); save(); renderAll();
+
+      playWinSound();
+      burstConfetti();
+      document.getElementById('mascotText').textContent = `«Ура-а! Выпало: ${won.name}! Сугой!»`;
+
+      document.getElementById('

@@ -610,7 +610,7 @@
             border-radius: 24px;
             padding: 6px;
             display: grid;
-            grid-template-columns: repeat(5, 1fr);
+            grid-template-columns: repeat(6, 1fr);
             box-shadow: 0 15px 35px rgba(0, 0, 0, 0.65);
         }
 
@@ -620,10 +620,10 @@
             align-items: center;
             justify-content: center;
             gap: 4px;
-            padding: 8px 4px;
+            padding: 8px 2px;
             border-radius: 18px;
             color: var(--text-dim);
-            font-size: 10px;
+            font-size: 9px;
             font-weight: 700;
             cursor: pointer;
             transition: all 0.2s ease;
@@ -828,6 +828,49 @@
         </div>
 
     </div>
+        <!-- ЭКРАН 7: PVP ДУЭЛИ -->
+    <div class="screen" id="scr-pvp">
+        <div class="page-head">
+            <h2>⚔️ Кибер-Арена 1 на 1</h2>
+            <p>Кто быстрее накликает за 15 секунд — забирает банк</p>
+        </div>
+
+        <div id="pvpLobby">
+            <div class="ref-code-box" style="flex-direction:column; align-items:stretch; gap:12px;">
+                <div style="font-size:11px; font-weight:700; color:var(--accent);">ВЫБЕРИ СТАВКУ ДУЭЛИ (БАНК ×1.8)</div>
+                <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
+                    <button id="betBtn1000" onclick="selectBet(1000)" style="padding:12px 6px; border-radius:12px; border:1px solid var(--accent); background:rgba(0,240,255,0.15); color:#fff; font-weight:800; font-size:13px; cursor:pointer;">₿ 1,000</button>
+                    <button id="betBtn5000" onclick="selectBet(5000)" style="padding:12px 6px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:#fff; font-weight:800; font-size:13px; cursor:pointer;">₿ 5,000</button>
+                    <button id="betBtn25000" onclick="selectBet(25000)" style="padding:12px 6px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:#fff; font-weight:800; font-size:13px; cursor:pointer;">₿ 25,000</button>
+                </div>
+                <button id="pvpSearchBtn" class="primary-cta" style="margin-bottom:0;" onclick="startDuelSearch()">⚔️ Найти соперника</button>
+            </div>
+        </div>
+
+        <div id="pvpBattle" style="display:none; text-align:center;">
+            <div style="display:flex; justify-content:space-between; align-items:center; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:12px; margin-bottom:12px;">
+                <div style="text-align:left;">
+                    <div style="font-size:11px; color:var(--accent); font-weight:700;" id="pvpMyName">Ты</div>
+                    <div style="font-size:24px; font-weight:900;" id="pvpMyScore">0</div>
+                </div>
+                <div style="background:rgba(255,204,51,0.15); border:1px solid var(--gold); color:var(--gold); padding:6px 12px; border-radius:12px; font-size:18px; font-weight:900;" id="pvpTimer">15</div>
+                <div style="text-align:right;">
+                    <div style="font-size:11px; color:#ff6b6b; font-weight:700;" id="pvpOppName">Соперник</div>
+                    <div style="font-size:24px; font-weight:900;" id="pvpOppScore">0</div>
+                </div>
+            </div>
+
+            <div class="energy-track" style="height:10px; margin-bottom:18px;">
+                <div id="pvpTugBar" style="height:100%; width:50%; background:linear-gradient(90deg, var(--accent), #00ffaa); border-radius:10px; transition:width 0.1s;"></div>
+            </div>
+
+            <div id="pvpTapBtn" style="width:200px; height:200px; margin:0 auto; border-radius:50%; background:radial-gradient(circle at 30% 30%, #ff4b4b, #8a0030); border:4px solid rgba(255,255,255,0.25); box-shadow:0 0 40px rgba(255,75,75,0.45); display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; user-select:none; transition:transform 0.08s;">
+                <div style="font-size:48px;">⚔️</div>
+                <div style="font-size:14px; font-weight:900; letter-spacing:1px; margin-top:4px;">ТАПАЙ!</div>
+            </div>
+        </div>
+    </div>
+
 
 
     <div class="dock-wrap">
@@ -844,6 +887,10 @@
                 <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
                 <span>Задания</span>
             </div>
+            <div class="dock-tab" onclick="goTab('pvp', this)">
+                <svg viewBox="0 0 24 24"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>
+                <span>Дуэли</span>
+                        </div>
             <div class="dock-tab" onclick="goTab('friends', this)">
                 <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                 <span>Друзья</span>
@@ -1614,6 +1661,177 @@
                 tg.showAlert("Ошибка при массовом сбросе.");
             }
         }
+                    // Логика PvP-дуэлей 1 на 1
+        let selectedBet = 1000;
+        let activeDuel = null;
+        let pvpInterval = null;
+        let pvpTimeLeft = 15;
+        let myDuelTaps = 0;
+        let oppDuelTaps = 0;
+        let isBotDuel = false;
+        let botSpeed = 7;
+
+        function selectBet(amount) {
+            selectedBet = amount;
+            [1000, 5000, 25000].forEach(function(b) {
+                const el = document.getElementById("betBtn" + b);
+                if (el) {
+                    el.style.borderColor = (b === amount) ? "var(--accent)" : "var(--border)";
+                    el.style.background = (b === amount) ? "rgba(0,240,255,0.15)" : "var(--surface)";
+                }
+            });
+            if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+        }
+
+        async function startDuelSearch() {
+            if (state.balance < selectedBet) {
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+                tg.showAlert("Недостаточно монет для этой ставки!");
+                return;
+            }
+            const btn = document.getElementById("pvpSearchBtn");
+            btn.disabled = true;
+            btn.innerText = "🔍 Поиск соперника (8 сек)...";
+
+            state.balance -= selectedBet;
+            renderStats();
+            saveLocal();
+
+            try {
+                const cutTime = new Date(Date.now() - 20000).toISOString();
+                const openDuels = await sbFetch("duels?status=eq.waiting&bet=eq." + selectedBet + "&p1_id=neq." + encodeURIComponent(String(user.id)) + "&created_at=gte." + encodeURIComponent(cutTime) + "&limit=1");
+
+                if (openDuels && openDuels.length > 0) {
+                    const d = openDuels[0];
+                    await sbFetch("duels?id=eq." + d.id, {
+                        method: "PATCH",
+                        body: { status: "active", p2_id: String(user.id), p2_name: user.first_name }
+                    });
+                    beginDuel({ id: d.id, role: "p2", oppName: d.p1_name || "Игрок", isBot: false });
+                    return;
+                }
+
+                const created = await sbFetch("duels", {
+                    method: "POST",
+                    prefer: "return=representation",
+                    body: { bet: selectedBet, status: "waiting", p1_id: String(user.id), p1_name: user.first_name }
+                });
+                const myDuel = created && created[0];
+                let waitSec = 0;
+
+                const waitTimer = setInterval(async function() {
+                    waitSec += 2;
+                    if (myDuel) {
+                        const check = await sbFetch("duels?id=eq." + myDuel.id);
+                        if (check && check[0] && check[0].status === "active") {
+                            clearInterval(waitTimer);
+                            beginDuel({ id: myDuel.id, role: "p1", oppName: check[0].p2_name || "Игрок", isBot: false });
+                            return;
+                        }
+                    }
+                    if (waitSec >= 8) {
+                        clearInterval(waitTimer);
+                        if (myDuel) {
+                            await sbFetch("duels?id=eq." + myDuel.id, { method: "PATCH", body: { status: "bot" } });
+                        }
+                        const botNames = ["CyberFox", "AlmatyWhale", "CryptoWolf", "NeoTrader", "GhostTap"];
+                        const rndName = botNames[Math.floor(Math.random() * botNames.length)];
+                        beginDuel({ id: null, role: "p1", oppName: rndName, isBot: true });
+                    }
+                }, 2000);
+            } catch (e) {
+                beginDuel({ id: null, role: "p1", oppName: "CyberBot", isBot: true });
+            }
+        }
+
+        function beginDuel(cfg) {
+            activeDuel = cfg;
+            isBotDuel = cfg.isBot;
+            botSpeed = 5.5 + Math.random() * 3.5;
+            myDuelTaps = 0;
+            oppDuelTaps = 0;
+            pvpTimeLeft = 15;
+
+            document.getElementById("pvpLobby").style.display = "none";
+            document.getElementById("pvpBattle").style.display = "block";
+            document.getElementById("pvpMyName").innerText = user.first_name + " (Ты)";
+            document.getElementById("pvpOppName").innerText = cfg.oppName;
+            document.getElementById("pvpMyScore").innerText = "0";
+            document.getElementById("pvpOppScore").innerText = "0";
+            document.getElementById("pvpTimer").innerText = "15";
+            document.getElementById("pvpTugBar").style.width = "50%";
+
+            pvpInterval = setInterval(async function() {
+                pvpTimeLeft -= 1;
+                document.getElementById("pvpTimer").innerText = String(Math.max(0, pvpTimeLeft));
+
+                if (isBotDuel) {
+                    oppDuelTaps += Math.floor(botSpeed + (Math.random() * 3 - 1));
+                } else if (activeDuel && activeDuel.id) {
+                    try {
+                        const myField = activeDuel.role === "p1" ? { p1_taps: myDuelTaps } : { p2_taps: myDuelTaps };
+                        await sbFetch("duels?id=eq." + activeDuel.id, { method: "PATCH", body: myField });
+                        const fresh = await sbFetch("duels?id=eq." + activeDuel.id);
+                        if (fresh && fresh[0]) {
+                            oppDuelTaps = activeDuel.role === "p1" ? (fresh[0].p2_taps || 0) : (fresh[0].p1_taps || 0);
+                        }
+                    } catch (e) {}
+                }
+
+                updatePvpUI();
+
+                if (pvpTimeLeft <= 0) {
+                    clearInterval(pvpInterval);
+                    finishDuel();
+                }
+            }, 1000);
+        }
+
+        function updatePvpUI() {
+            document.getElementById("pvpMyScore").innerText = myDuelTaps;
+            document.getElementById("pvpOppScore").innerText = oppDuelTaps;
+            const total = myDuelTaps + oppDuelTaps;
+            const pct = total === 0 ? 50 : Math.min(95, Math.max(5, Math.round((myDuelTaps / total) * 100)));
+            document.getElementById("pvpTugBar").style.width = pct + "%";
+        }
+
+        const pvpTapBtn = document.getElementById("pvpTapBtn");
+        if (pvpTapBtn) {
+            pvpTapBtn.addEventListener("pointerdown", function() {
+                if (pvpTimeLeft <= 0) return;
+                myDuelTaps += 1;
+                pvpTapBtn.style.transform = "scale(0.92)";
+                setTimeout(function() { pvpTapBtn.style.transform = "scale(1)"; }, 70);
+                if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+                playTapSound();
+                updatePvpUI();
+            });
+        }
+
+        function finishDuel() {
+            const btn = document.getElementById("pvpSearchBtn");
+            btn.disabled = false;
+            btn.innerText = "⚔️ Найти соперника";
+            document.getElementById("pvpBattle").style.display = "none";
+            document.getElementById("pvpLobby").style.display = "block";
+
+            if (myDuelTaps > oppDuelTaps) {
+                const prize = Math.floor(selectedBet * 1.8);
+                state.balance += prize;
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+                tg.showAlert("🏆 ПОБЕДА! Счёт " + myDuelTaps + " : " + oppDuelTaps + ". Твой выигрыш: +" + prize.toLocaleString("ru-RU") + " монет!");
+            } else if (myDuelTaps === oppDuelTaps) {
+                state.balance += selectedBet;
+                tg.showAlert("🤝 НИЧЬЯ! Счёт " + myDuelTaps + " : " + oppDuelTaps + ". Ставка " + selectedBet.toLocaleString("ru-RU") + " монет возвращена.");
+            } else {
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+                tg.showAlert("💀 ПОРАЖЕНИЕ! Счёт " + myDuelTaps + " : " + oppDuelTaps + ". Попробуй реванш!");
+            }
+            renderStats();
+            saveLocal();
+            syncWithCloud(false);
+        }
+
 
         function goTab(id, el) {
             document.querySelectorAll(".screen").forEach(function(s) {

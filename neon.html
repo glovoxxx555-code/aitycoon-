@@ -746,11 +746,21 @@
             <p>Зови друзей по ссылке или личному коду</p>
         </div>
 
-        <div class="promo-card">
-            <span class="promo-badge">Розыгрыш недели</span>
-            <h3>Битва крипто-магнатов</h3>
-            <p>Попади в Топ-10 по прибыли в час до воскресенья 20:00 и забери главный приз недели!</p>
+                <div class="promo-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span class="promo-badge" style="margin-bottom:0;">РОЗЫГРЫШ НЕДЕЛИ</span>
+                <span id="contestTimer" style="font-size:11px; font-weight:800; color:var(--accent);">⏳ Загрузка...</span>
+            </div>
+            <h3>Гонка за призами Сезона #1</h3>
+            <p style="margin-bottom:10px;">Набери максимум монет в общем Рейтинге до воскресенья 20:00:</p>
+            <div style="background:rgba(0,0,0,0.3); border-radius:12px; padding:10px; font-size:12px; line-height:1.6;">
+                <div>🥇 <b>1 место:</b> +500,000 монет</div>
+                <div>🥈 <b>2 место:</b> +250,000 монет</div>
+                <div>🥉 <b>3 место:</b> +100,000 монет</div>
+                <div style="color:var(--text-dim); font-size:11px; margin-top:4px;">Выдача призов по вашему коду сразу после финала.</div>
+            </div>
         </div>
+
 
         <div class="ref-code-box">
             <div>
@@ -1212,21 +1222,35 @@
             syncWithCloud(false);
         }
 
-        const DAILY_REWARDS = [500, 1200, 2500, 4000, 6500, 10000, 15000];
+                const DAILY_REWARDS = [500, 1200, 2500, 4000, 6500, 10000, 15000];
         const TASKS_DATA = [
+            { id: "ad_3", title: "Рекламный спринт (3 ролика)", reward: 10000, ico: "🎬", type: "ad_daily", target: 3 },
+            { id: "ad_7", title: "Рекламный марафон (7 роликов)", reward: 30000, ico: "🔥", type: "ad_daily", target: 7 },
+            { id: "ad_12", title: "VIP-спонсор дня (12 роликов)", reward: 65000, ico: "💎", type: "ad_daily", target: 12 },
             { id: "time_3m", title: "Провести 3 минуты в игре", reward: 3000, ico: "⏱️", type: "time", target: 180 },
             { id: "taps_500", title: "Сделать 500 тапов", reward: 2500, ico: "⚡", type: "taps", target: 500 },
             { id: "upg_5", title: "Прокачать 5 уровней карточек", reward: 4000, ico: "📈", type: "upgrades", target: 5 },
             { id: "ref_1", title: "Пригласить 1 реального друга", reward: 5000, ico: "🤝", type: "ref", target: 1 },
-            { id: "sub_tg", title: "Подписаться на Telegram-канал", reward: 5000, ico: "📢", type: "link" },
-            { id: "watch_ad", title: "Посмотреть рекламный ролик", reward: 6000, ico: "🎬", type: "ad" }
+            { id: "sub_tg", title: "Подписаться на Telegram-канал", reward: 5000, ico: "📢", type: "link" }
         ];
+
+        function checkDailyAdReset() {
+            const today = new Date().toDateString();
+            if (state.adDate !== today) {
+                state.adDate = today;
+                state.adsToday = 0;
+                state.completedTasks = state.completedTasks.filter(function(id) {
+                    return id !== "ad_3" && id !== "ad_7" && id !== "ad_12";
+                });
+            }
+        }
 
         function getTotalUpgrades() {
             return state.cards.reduce(function(sum, c) { return sum + c.lvl; }, 0);
         }
 
         function renderTasks() {
+            checkDailyAdReset();
             const today = new Date().toDateString();
             const claimedToday = state.lastDailyDate === today;
             const reward = DAILY_REWARDS[(state.dailyDay - 1) % DAILY_REWARDS.length];
@@ -1248,6 +1272,11 @@
 
                 if (done) {
                     btnLabel = "Готово ✓";
+                } else if (t.type === "ad_daily") {
+                    const cur = Math.min(t.target, state.adsToday || 0);
+                    ready = true;
+                    progressText += " • Сегодня: " + cur + " / " + t.target;
+                    btnLabel = (cur >= t.target) ? "Забрать" : "Смотреть";
                 } else if (t.type === "time") {
                     const cur = Math.min(t.target, state.playSeconds || 0);
                     ready = cur >= t.target;
@@ -1279,9 +1308,6 @@
                         ready = true;
                         btnLabel = "Перейти";
                     }
-                } else if (t.type === "ad") {
-                    ready = true;
-                                        btnLabel = "Смотреть";
                 }
 
                 const btnBg = done ? "rgba(255,255,255,0.1)" : (ready ? "var(--gold)" : "rgba(255,255,255,0.08)");
@@ -1323,6 +1349,43 @@
             const task = TASKS_DATA.find(function(x) { return x.id === taskId; });
             if (!task) return;
 
+            const finishTask = function() {
+                state.completedTasks.push(task.id);
+                state.balance += task.reward;
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+                renderStats();
+                renderTasks();
+                saveLocal();
+                syncWithCloud(false);
+                tg.showAlert("✅ Награда получена: +" + task.reward.toLocaleString("ru-RU") + " монет!");
+            };
+
+            if (task.type === "ad_daily") {
+                checkDailyAdReset();
+                if ((state.adsToday || 0) >= task.target) {
+                    finishTask();
+                    return;
+                }
+                const onAdWatched = function() {
+                    state.adsToday = (state.adsToday || 0) + 1;
+                    saveLocal();
+                    renderTasks();
+                    if (state.adsToday >= task.target) {
+                        finishTask();
+                    } else {
+                        tg.showAlert("🎬 Просмотр засчитан (" + state.adsToday + " / " + task.target + ")! Смотри дальше до награды.");
+                    }
+                };
+                if (AdController) {
+                    AdController.show().then(onAdWatched).catch(function() {
+                        tg.showAlert("Реклама пока не загрузилась, попробуй через пару секунд.");
+                    });
+                } else {
+                    onAdWatched();
+                }
+                return;
+            }
+
             if (task.type === "time" && (state.playSeconds || 0) < task.target) {
                 tg.showAlert("Проведи в игре ещё немного времени до 3 минут!");
                 return;
@@ -1340,26 +1403,7 @@
                 return;
             }
 
-            const finishTask = function() {
-                state.completedTasks.push(task.id);
-                state.balance += task.reward;
-                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-                renderStats();
-                renderTasks();
-                saveLocal();
-                syncWithCloud(false);
-                tg.showAlert("✅ Награда получена: +" + task.reward.toLocaleString("ru-RU") + " монет!");
-            };
-
-            if (task.type === "ad") {
-                if (AdController) {
-                    AdController.show().then(finishTask).catch(function() {
-                        tg.showAlert("Реклама пока не загрузилась, попробуй чуть позже.");
-                    });
-                } else {
-                    finishTask();
-                }
-            } else if (task.type === "link") {
+            if (task.type === "link") {
                 if (subVerified) {
                     finishTask();
                 } else if (subCheckTimer > 0) {
@@ -1373,6 +1417,7 @@
                 finishTask();
             }
         }
+
 
         function triggerEnergyAd() {
             const reward = function() {
@@ -1602,6 +1647,22 @@
                 state.balance += state.profitPerHour / 3600;
             }
             renderStats();
+                        const tEl = document.getElementById("contestTimer");
+            if (tEl) {
+                const nowD = new Date();
+                const targetD = new Date(nowD);
+                const daysToSun = (7 - nowD.getDay()) % 7;
+                targetD.setDate(nowD.getDate() + daysToSun);
+                targetD.setHours(20, 0, 0, 0);
+                if (targetD <= nowD) targetD.setDate(targetD.getDate() + 7);
+                const diff = Math.floor((targetD - nowD) / 1000);
+                const d = Math.floor(diff / 86400);
+                const h = Math.floor((diff % 86400) / 3600);
+                const m = Math.floor((diff % 3600) / 60);
+                const s = diff % 60;
+                tEl.innerText = "⏳ " + d + "д " + h + "ч " + m + "м " + s + "с";
+            }
+
             if (document.getElementById("scr-tasks").classList.contains("active")) {
                 renderTasks();
             }

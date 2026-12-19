@@ -811,6 +811,12 @@
             <input type="number" class="redeem-input" id="adminBonusAmount" placeholder="Сумма монет (например, 100000)">
             <button class="primary-cta" style="margin-bottom:0;" onclick="adminSendCoins()">Отправить в базу</button>
         </div>
+                <div class="ref-code-box" style="flex-direction:column; align-items:stretch; gap:10px; border-color:rgba(255,80,80,0.35);">
+            <div style="font-size:11px; font-weight:700; color:#ff6b6b;">УПРАВЛЕНИЕ СЕЗОНОМ И СБРОС</div>
+            <button onclick="adminResetMe()" style="background:rgba(255,80,80,0.18); border:1px solid #ff6b6b; color:#ff6b6b; padding:12px; border-radius:12px; font-weight:800; font-size:13px; cursor:pointer;">🔄 Обнулить себя и начать с 0</button>
+            <button onclick="adminResetAll()" style="background:rgba(255,150,50,0.15); border:1px solid #ff9632; color:#ff9632; padding:12px; border-radius:12px; font-weight:800; font-size:13px; cursor:pointer;">⚠️ Сбросить баланс ВСЕМ игрокам</button>
+        </div>
+
     </div>
 
 
@@ -1479,6 +1485,23 @@
                 tg.showAlert("Ошибка при обнулении базы.");
             }
         }
+
+                async function adminResetAll() {
+            if (String(user.id) !== String(ADMIN_ID)) return;
+            try {
+                await sbFetch("players?user_id=neq.0", {
+                    method: "PATCH",
+                    body: { balance: 0, profit_per_hour: 0 }
+                });
+                localStorage.removeItem("tycoon_v2_save");
+                localStorage.removeItem("tycoon_v3_save");
+                tg.showAlert("⚠️ Баланс всех игроков в рейтинге обнулён! Начат новый сезон.");
+                location.reload();
+            } catch (e) {
+                tg.showAlert("Ошибка при массовом сбросе.");
+            }
+        }
+
 
         function goTab(id, el) {
             document.querySelectorAll(".screen").forEach(function(s) {

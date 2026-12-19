@@ -647,7 +647,17 @@
 </head>
 <body>
 
-    <div class="topbar">
+        <div class="topbar">
+        <div class="profile-pill">
+            <div class="profile-ava" id="avaLetter">C</div>
+            <div class="profile-name" id="playerName">Tycoon</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+            <div id="soundToggle" onclick="toggleSound()" style="width:32px; height:32px; border-radius:50%; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:14px; cursor:pointer;">🔊</div>
+            <div class="league-pill" id="leaguePill">⚡ Новичок</div>
+        </div>
+    </div>
+
         <div class="profile-pill">
             <div class="profile-ava" id="avaLetter">C</div>
             <div class="profile-name" id="playerName">Tycoon</div>
@@ -797,6 +807,7 @@
     <script>
         const ADSGRAM_BLOCK_ID = "66366";
         const BOT_USERNAME = "ai_clicker_kz_bot";
+        const APP_SHORT_NAME = "Neon"; // Если в BotFather задавал имя приложению (например "neon"), впиши в кавычки
 
         let tg = {
             expand: function() {},
@@ -809,6 +820,36 @@
         let AdController = null;
         let user = { id: Math.floor(100000 + Math.random() * 900000), first_name: "Boss" };
         let myCode = "TYCOON-" + String(user.id).slice(-5);
+
+        // Современный мягкий звук тапа
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById("soundToggle");
+            if (btn) btn.innerText = soundEnabled ? "🔊" : "🔇";
+            if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+        }
+
+        function playTapSound() {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === "suspended") audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(520 + Math.random() * 80, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(140, audioCtx.currentTime + 0.045);
+                gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.045);
+            } catch (e) {}
+        }
 
         function loadExternalScript(src, onload) {
             const s = document.createElement("script");
@@ -941,6 +982,7 @@
             state.balance += gain;
             state.energy -= gain;
             if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
+            playTapSound();
 
             const el = document.createElement("div");
             el.className = "tap-float";
@@ -1037,7 +1079,8 @@
 
         function shareInvite() {
             const tgBase = "https://" + "t.me";
-            const link = tgBase + "/" + BOT_USERNAME + "?start=ref_" + user.id;
+            const appPath = APP_SHORT_NAME ? ("/" + BOT_USERNAME + "/" + APP_SHORT_NAME) : ("/" + BOT_USERNAME);
+            const link = tgBase + appPath + "?startapp=ref_" + user.id;
             const msg = "Залетай в Cyber Tycoon! Вводи мой код " + myCode + " и забирай стартовые +5,000 монет 🚀";
             const shareUrl = tgBase + "/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(msg);
             tg.openTelegramLink(shareUrl);
@@ -1116,3 +1159,5 @@
     </script>
 </body>
 </html>
+                   
+        

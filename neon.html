@@ -845,7 +845,7 @@
         </div>
     </div>
 
-        <script>
+            <script>
         const ADSGRAM_BLOCK_ID = "66366";
         const BOT_USERNAME = "ai_clicker_kz_bot";
         const APP_SHORT_NAME = "Neo";
@@ -914,8 +914,19 @@
 
         async function syncWithCloud(isFirstLoad) {
             try {
+                const rows = await sbFetch("players?user_id=eq." + encodeURIComponent(String(user.id)));
                 if (isFirstLoad) {
-                    const rows = await sbFetch("players?user_id=eq." + encodeURIComponent(String(user.id)));
+                    const topRows = await sbFetch("players?select=season&order=season.desc&limit=1");
+                    const globalSeason = (topRows && topRows.length > 0 && topRows[0].season) ? Number(topRows[0].season) : 1;
+
+                    if (state.season && state.season < globalSeason) {
+                        localStorage.removeItem("tycoon_v3_save");
+                        tg.showAlert("🏆 Начался новый сезон #" + globalSeason + "! Все балансы обнулены — врывайся в Топ!");
+                        location.reload();
+                        return;
+                    }
+                    state.season = globalSeason;
+
                     if (rows && rows.length > 0) {
                         const cloudBal = Number(rows[0].balance) || 0;
                         if (cloudBal > state.balance) {
@@ -929,6 +940,11 @@
                         }
                     }
                 }
+
+                if (rows && rows.length > 0 && rows[0].ref_count !== undefined) {
+                    state.refCount = Number(rows[0].ref_count) || 0;
+                }
+
                 await sbFetch("players", {
                     method: "POST",
                     prefer: "resolution=merge-duplicates",
@@ -937,7 +953,9 @@
                         name: user.first_name,
                         balance: Math.floor(state.balance),
                         profit_per_hour: Math.floor(state.profitPerHour),
-                        ref_code: myCode
+                        ref_code: myCode,
+                        season: state.season || 1,
+                        ref_count: state.refCount || 0
                     }
                 });
             } catch (e) {}
@@ -1005,6 +1023,8 @@
             energyLvl: 0,
             totalTaps: 0,
             playSeconds: 0,
+            refCount: 0,
+            season: 1,
             dailyDay: 1,
             lastDailyDate: "",
             completedTasks: [],
@@ -1033,6 +1053,8 @@
         }
 
         let turbo = 1;
+        let subCheckTimer = 0;
+        let subVerified = false;
 
         function saveLocal() {
             state.lastVisit = Date.now();
@@ -1184,8 +1206,8 @@
             { id: "time_3m", title: "Провести 3 минуты в игре", reward: 3000, ico: "⏱️", type: "time", target: 180 },
             { id: "taps_500", title: "Сделать 500 тапов", reward: 2500, ico: "⚡", type: "taps", target: 500 },
             { id: "upg_5", title: "Прокачать 5 уровней карточек", reward: 4000, ico: "📈", type: "upgrades", target: 5 },
+            { id: "ref_1", title: "Пригласить 1 реального друга", reward: 5000, ico: "🤝", type: "ref", target: 1 },
             { id: "sub_tg", title: "Подписаться на Telegram-канал", reward: 5000, ico: "📢", type: "link" },
-            { id: "share_fr", title: "Поделиться ссылкой с другом", reward: 4000, ico: "🚀", type: "share" },
             { id: "watch_ad", title: "Посмотреть рекламный ролик", reward: 6000, ico: "🎬", type: "ad" }
         ];
 
@@ -1210,25 +1232,49 @@
             document.getElementById("tasksList").innerHTML = TASKS_DATA.map(function(t) {
                 const done = state.completedTasks.indexOf(t.id) !== -1;
                 let progressText = "+" + t.reward.toLocaleString("ru-RU") + " монет";
-                let ready = true;
+                let ready = false;
+                let btnLabel = "В процессе";
 
-                if (!done && t.type === "time") {
+                if (done) {
+                    btnLabel = "Готово ✓";
+                } else if (t.type === "time") {
                     const cur = Math.min(t.target, state.playSeconds || 0);
                     ready = cur >= t.target;
                     progressText += " • " + Math.floor(cur / 60) + ":" + String(cur % 60).padStart(2, "0") + " / 3:00";
-                } else if (!done && t.type === "taps") {
+                    btnLabel = ready ? "Забрать" : "В процессе";
+                } else if (t.type === "taps") {
                     const cur = Math.min(t.target, state.totalTaps || 0);
                     ready = cur >= t.target;
                     progressText += " • " + cur + " / " + t.target;
-                } else if (!done && t.type === "upgrades") {
+                    btnLabel = ready ? "Забрать" : "В процессе";
+                } else if (t.type === "upgrades") {
                     const cur = Math.min(t.target, getTotalUpgrades());
                     ready = cur >= t.target;
                     progressText += " • " + cur + " / " + t.target;
+                    btnLabel = ready ? "Забрать" : "В процессе";
+                } else if (t.type === "ref") {
+                    const cur = Math.min(t.target, state.refCount || 0);
+                    ready = cur >= t.target;
+                    progressText += " • Друзей: " + cur + " / " + t.target;
+                    btnLabel = ready ? "Забрать" : "0 / 1 друг";
+                } else if (t.type === "link") {
+                    if (subVerified) {
+                        ready = true;
+                        btnLabel = "Забрать";
+                    } else if (subCheckTimer > 0) {
+                        ready = false;
+                        btnLabel = "Проверка " + subCheckTimer + "с";
+                    } else {
+                        ready = true;
+                        btnLabel = "Перейти";
+                    }
+                } else if (t.type === "ad") {
+                    ready = true;
+                                        btnLabel = "Смотреть";
                 }
 
                 const btnBg = done ? "rgba(255,255,255,0.1)" : (ready ? "var(--gold)" : "rgba(255,255,255,0.08)");
                 const btnColor = done ? "#fff" : (ready ? "#000" : "var(--text-dim)");
-                const btnLabel = done ? "Готово ✓" : (ready ? "Забрать" : "В процессе");
 
                 return '<div class="rank-item" style="margin-bottom:10px;">' +
                     '<div class="rank-left">' +
@@ -1266,7 +1312,7 @@
             const task = TASKS_DATA.find(function(x) { return x.id === taskId; });
             if (!task) return;
 
-                     if (task.type === "time" && (state.playSeconds || 0) < task.target) {
+            if (task.type === "time" && (state.playSeconds || 0) < task.target) {
                 tg.showAlert("Проведи в игре ещё немного времени до 3 минут!");
                 return;
             }
@@ -1276,6 +1322,10 @@
             }
             if (task.type === "upgrades" && getTotalUpgrades() < task.target) {
                 tg.showAlert("Прокачай ещё карточки во вкладке «Прокачка»!");
+                return;
+            }
+            if (task.type === "ref" && (state.refCount || 0) < task.target) {
+                tg.showAlert("Пригласи 1 друга: он должен зайти в игру и ввести твой реферальный код в разделе «Друзья»!");
                 return;
             }
 
@@ -1298,12 +1348,16 @@
                 } else {
                     finishTask();
                 }
-            } else if (task.type === "share") {
-                shareInvite();
-                setTimeout(finishTask, 2000);
             } else if (task.type === "link") {
-                tg.openTelegramLink(MY_CHANNEL_URL);
-                setTimeout(finishTask, 3000);
+                if (subVerified) {
+                    finishTask();
+                } else if (subCheckTimer > 0) {
+                    tg.showAlert("Идёт проверка подписки (" + subCheckTimer + " сек)... Подпишись на канал и подожди.");
+                } else {
+                    tg.openTelegramLink(MY_CHANNEL_URL);
+                    subCheckTimer = 10;
+                    renderTasks();
+                }
             } else {
                 finishTask();
             }
@@ -1383,10 +1437,11 @@
 
                 const inviter = inviterRows[0];
                 const newInviterBalance = (Number(inviter.balance) || 0) + 5000;
+                const newInviterRefs = (Number(inviter.ref_count) || 0) + 1;
 
                 await sbFetch("players?user_id=eq." + encodeURIComponent(inviter.user_id), {
                     method: "PATCH",
-                    body: { balance: newInviterBalance }
+                    body: { balance: newInviterBalance, ref_count: newInviterRefs }
                 });
 
                 state.codeUsed = true;
@@ -1475,7 +1530,7 @@
             try {
                 await sbFetch("players?user_id=eq." + encodeURIComponent(String(user.id)), {
                     method: "PATCH",
-                    body: { balance: 0, profit_per_hour: 0 }
+                    body: { balance: 0, profit_per_hour: 0, ref_count: 0 }
                 });
                 localStorage.removeItem("tycoon_v2_save");
                 localStorage.removeItem("tycoon_v3_save");
@@ -1486,22 +1541,24 @@
             }
         }
 
-                async function adminResetAll() {
+        async function adminResetAll() {
             if (String(user.id) !== String(ADMIN_ID)) return;
             try {
+                const topRows = await sbFetch("players?select=season&order=season.desc&limit=1");
+                const nextSeason = ((topRows && topRows.length > 0 && topRows[0].season) ? Number(topRows[0].season) : 1) + 1;
+
                 await sbFetch("players?user_id=neq.0", {
                     method: "PATCH",
-                    body: { balance: 0, profit_per_hour: 0 }
+                    body: { balance: 0, profit_per_hour: 0, ref_count: 0, season: nextSeason }
                 });
                 localStorage.removeItem("tycoon_v2_save");
                 localStorage.removeItem("tycoon_v3_save");
-                tg.showAlert("⚠️ Баланс всех игроков в рейтинге обнулён! Начат новый сезон.");
+                tg.showAlert("⚠️ Запущен Сезон #" + nextSeason + "! У всех игроков при входе прогресс сбросится на 0.");
                 location.reload();
             } catch (e) {
                 tg.showAlert("Ошибка при массовом сбросе.");
             }
         }
-
 
         function goTab(id, el) {
             document.querySelectorAll(".screen").forEach(function(s) {
@@ -1515,12 +1572,19 @@
             if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
 
             if (id === "upgrades") renderCards();
-            if (id === "tasks") renderTasks();
+            if (id === "tasks") {
+                syncWithCloud(false).then(renderTasks);
+                renderTasks();
+            }
             if (id === "top") renderTop();
         }
 
         setInterval(function() {
             state.playSeconds = (state.playSeconds || 0) + 1;
+            if (subCheckTimer > 0) {
+                subCheckTimer -= 1;
+                if (subCheckTimer === 0) subVerified = true;
+            }
             if (state.energy < state.maxEnergy) {
                 state.energy = Math.min(state.maxEnergy, state.energy + 2);
             }
@@ -1543,6 +1607,12 @@
 </body>
 </html>
 
+         
 
+            
+            
+        
+
+                                        
                                                             
                     

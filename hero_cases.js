@@ -171,10 +171,22 @@
     window.ctOpenHeroes();
   };
 
-  window.ctRollPack = function() {
+    window.ctRollPack = function() {
     const run = () => {
-      const pool = ['courier','courier','courier','mechanic','mechanic','mechanic','robodog','robodog','hacker','hacker','neko','dragon','cybertron'];
-      const wonId = pool[Math.floor(Math.random() * pool.length)];
+      const weights = [
+        { id: 'courier', w: 30 },
+        { id: 'mechanic', w: 30 },
+        { id: 'robodog', w: 14 },
+        { id: 'hacker', w: 13 },
+        { id: 'neko', w: 6 },
+        { id: 'dragon', w: 5 },
+        { id: 'cybertron', w: 2 }
+      ];
+      let roll = Math.random() * 100, wonId = 'courier';
+      for (const item of weights) {
+        if (roll < item.w) { wonId = item.id; break; }
+        roll -= item.w;
+      }
       const h = HEROES.find(x => x.id === wonId);
       shards[wonId] = (shards[wonId] || 0) + 1;
       localStorage.setItem('ct_shards', JSON.stringify(shards));
@@ -185,6 +197,7 @@
     };
     if (typeof showRewardedCascade === 'function') showRewardedCascade(run); else run();
   };
+
 
   window.ctOpenWheel = () => { document.getElementById('ctModalWheel').style.display = 'flex'; };
   window.ctSpinWheel = function() {

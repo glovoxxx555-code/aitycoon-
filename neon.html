@@ -2088,24 +2088,41 @@
             } catch (e) {}
         }
 
+                let promoClickedAt = 0;
+
         function claimPartnerBanner() {
             if (!currentPromo) return;
             if (state.claimedPromoTitle === currentPromo.title) {
                 tg.openTelegramLink(currentPromo.url);
                 return;
             }
-            tg.openTelegramLink(currentPromo.url);
-            setTimeout(function() {
-                state.claimedPromoTitle = currentPromo.title;
-                const rew = Number(currentPromo.reward) || 0;
-                state.balance += rew;
-                renderStats();
-                saveLocal();
-                syncWithCloud(false);
-                loadPartnerBanner();
-                if (rew > 0) tg.showAlert("✅ Бонус от партнёра: +" + rew.toLocaleString("ru-RU") + " монет!");
-            }, 3000);
+            const btn = document.getElementById("pbActionBtn");
+
+            if (promoClickedAt === 0) {
+                promoClickedAt = Date.now();
+                tg.openTelegramLink(currentPromo.url);
+                if (btn) btn.innerText = "Проверить";
+                return;
+            }
+
+            const passedSec = Math.floor((Date.now() - promoClickedAt) / 1000);
+            if (passedSec < 12) {
+                tg.showAlert("Выполни задание спонсора! Подожди ещё " + (12 - passedSec) + " сек и нажми «Проверить».");
+                return;
+            }
+
+            state.claimedPromoTitle = currentPromo.title;
+            promoClickedAt = 0;
+            const rew = Number(currentPromo.reward) || 0;
+            state.balance += rew;
+            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+            renderStats();
+            saveLocal();
+            syncWithCloud(false);
+            loadPartnerBanner();
+            if (rew > 0) tg.showAlert("✅ Бонус от партнёра: +" + rew.toLocaleString("ru-RU") + " монет!");
         }
+
 
         async function adminSavePromo() {
             if (String(user.id) !== String(ADMIN_ID)) return;

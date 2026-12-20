@@ -954,6 +954,28 @@
 
             <script>
         const ADSGRAM_BLOCK_ID = "66366";
+        const MONETAG_ZONE_ID = "12533766";
+        loadExternalScript("https://niphaumeenses.net", function() {});
+
+        function showRewardedCascade(onReward, onFail) {
+            const tryAdsgram = function() {
+                if (AdController) {
+                    AdController.show().then(onReward).catch(function() {
+                        if (onFail) onFail();
+                        else tg.showAlert("Реклама пока не загрузилась, попробуй через пару секунд.");
+                    });
+                } else {
+                    onReward();
+                }
+            };
+
+            if (typeof window["show_" + MONETAG_ZONE_ID] === "function") {
+                window["show_" + MONETAG_ZONE_ID]().then(onReward).catch(tryAdsgram);
+            } else {
+                tryAdsgram();
+            }
+        }
+
         const BOT_USERNAME = "ai_clicker_kz_bot";
         const APP_SHORT_NAME = "Neo";
         const ADMIN_ID = "6045733561";
@@ -1523,13 +1545,8 @@
                 saveLocal();
                 tg.showAlert("⚡ Энергия полностью восстановлена!");
             };
-            if (AdController) {
-                AdController.show().then(reward).catch(function() {
-                    tg.showAlert("Реклама пока не загрузилась, попробуй через пару секунд.");
-                });
-            } else {
-                reward();
-            }
+             showRewardedCascade(reward);
+            
         }
 
         function triggerTurboAd() {
@@ -1542,13 +1559,8 @@
                     renderStats();
                 }, 60000);
             };
-            if (AdController) {
-                AdController.show().then(reward).catch(function() {
-                    tg.showAlert("Реклама пока не загрузилась, попробуй через пару секунд.");
-                });
-            } else {
-                reward();
-            }
+                 showRewardedCascade(reward);
+            
         }
 
         function copyRefCode() {
@@ -1978,6 +1990,10 @@
             if (myDuelTaps > oppDuelTaps) {
                 const prize = Math.floor(selectedBet * 1.8);
                 state.balance += prize;
+                                lastPvpWin = prize;
+                const dBtn = document.getElementById("pvpDoubleBtn");
+                if (dBtn) dBtn.style.display = "block";
+                
                 if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
                 iconEl.innerText = "🏆";
                 titleEl.innerText = "ПОБЕДА!";
@@ -2022,6 +2038,102 @@
         }
 
         setInterval(checkIncomingDuels, 3000);
+                        // Секретный Кибер-бокс + Промо-баннер + Удвоение PvP
+        let lastPvpWin = 0;
+        let currentPromo = null;
+
+        function openCyberBox() {
+            const boxBtn = document.getElementById("cyberBoxBtn");
+            showRewardedCascade(function() {
+                const prizes = [2500, 4000, 6000, 8500, 12000];
+                const win = prizes[Math.floor(Math.random() * prizes.length)];
+                state.balance += win;
+                state.nextBoxTime = Date.now() + 120000;
+                if (boxBtn) boxBtn.style.display = "none";
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+                renderStats();
+                saveLocal();
+                syncWithCloud(false);
+                tg.showAlert("🎁 Из Кибер-бокса выпало +" + win.toLocaleString("ru-RU") + " монет!");
+            });
+        }
+
+        async function loadPartnerBanner() {
+            try {
+                const rows = await sbFetch("promo_config?id=eq.1");
+                if (rows && rows[0] && rows[0].active) {
+                    currentPromo = rows[0];
+                    const card = document.getElementById("partnerBannerCard");
+                    if (card) {
+                        document.getElementById("pbBadge").innerText = currentPromo.badge || "ПАРТНЁР";
+                        document.getElementById("pbTitle").innerText = currentPromo.title;
+                        document.getElementById("pbSubtitle").innerText = currentPromo.subtitle;
+                        const btn = document.getElementById("pbActionBtn");
+                        const claimed = state.claimedPromoTitle === currentPromo.title;
+                        btn.innerText = claimed ? "Готово ✓" : "Перейти";
+                        btn.style.opacity = claimed ? "0.5" : "1";
+                        card.style.display = "block";
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function claimPartnerBanner() {
+            if (!currentPromo) return;
+            if (state.claimedPromoTitle === currentPromo.title) {
+                tg.openTelegramLink(currentPromo.url);
+                return;
+            }
+            tg.openTelegramLink(currentPromo.url);
+            setTimeout(function() {
+                state.claimedPromoTitle = currentPromo.title;
+                const rew = Number(currentPromo.reward) || 0;
+                state.balance += rew;
+                renderStats();
+                saveLocal();
+                syncWithCloud(false);
+                loadPartnerBanner();
+                if (rew > 0) tg.showAlert("✅ Бонус от партнёра: +" + rew.toLocaleString("ru-RU") + " монет!");
+            }, 3000);
+        }
+
+        async function adminSavePromo() {
+            if (String(user.id) !== String(ADMIN_ID)) return;
+            const title = document.getElementById("admPbTitle").value.trim();
+            const sub = document.getElementById("admPbSub").value.trim();
+            const url = document.getElementById("admPbUrl").value.trim();
+            const reward = Number(document.getElementById("admPbReward").value) || 0;
+            if (!title || !url) {
+                tg.showAlert("Заполни заголовок и ссылку баннера!");
+                return;
+            }
+            try {
+                await sbFetch("promo_config?id=eq.1", {
+                    method: "PATCH",
+                    body: { active: true, title: title, subtitle: sub, url: url, reward: reward }
+                });
+                tg.showAlert("✅ Баннер обновлён для всех игроков!");
+                loadPartnerBanner();
+            } catch (e) {
+                tg.showAlert("Ошибка сохранения баннера.");
+            }
+        }
+
+        function doublePvpWin() {
+            if (lastPvpWin <= 0) return;
+            const dBtn = document.getElementById("pvpDoubleBtn");
+            showRewardedCascade(function() {
+                state.balance += lastPvpWin;
+                if (dBtn) dBtn.style.display = "none";
+                document.getElementById("pvpResPrize").innerText = "+" + (lastPvpWin * 2).toLocaleString("ru-RU") + " монет (×2!)";
+                lastPvpWin = 0;
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+                renderStats();
+                saveLocal();
+                syncWithCloud(false);
+            });
+        }
+
 
 
     function goTab(id, el) {
@@ -2071,7 +2183,11 @@
                 const s = diff % 60;
                 tEl.innerText = "⏳ " + d + "д " + h + "ч " + m + "м " + s + "с";
             }
-
+              const boxBtn = document.getElementById("cyberBoxBtn");
+            if (boxBtn && Date.now() >= (state.nextBoxTime || 0)) {
+                boxBtn.style.display = "flex";
+            }
+            
             if (document.getElementById("scr-tasks").classList.contains("active")) {
                 renderTasks();
             }
@@ -2083,6 +2199,8 @@
         }, 10000);
 
         renderStats();
+      loadPartnerBanner();
+                
     </script>
 </body>
 </html>

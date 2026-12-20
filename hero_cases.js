@@ -261,19 +261,28 @@
     } else alert('❌ Неверный код активации');
   };
 
-  async function enhanceTopList() {
+    async function enhanceTopList() {
     try {
       if (typeof sbFetch !== 'function') return;
       const rows = await sbFetch('players?select=user_id,name,balance,skin,is_vip&order=balance.desc&limit=100');
-      const topBox = document.querySelector('#scr-top .top-list, #topList, #leaderboardList');
-      if (!rows || !topBox) return;
+      const scrTop = document.getElementById('scr-top');
+      if (!rows || !scrTop) return;
+      let topBox = document.getElementById('ctEnhancedTop');
+      if (!topBox) {
+        topBox = document.createElement('div');
+        topBox.id = 'ctEnhancedTop';
+        topBox.style.marginTop = '10px';
+        const oldList = scrTop.querySelector('[id*="top"], [id*="list"], [class*="list"]');
+        if (oldList) oldList.style.display = 'none';
+        scrTop.appendChild(topBox);
+      }
       topBox.innerHTML = rows.map((p, i) => {
         const h = HEROES.find(x => x.id === (p.skin || 'tramp')) || HEROES[0];
         const medal = i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : `#${i + 1}`));
-        return `<div style="display:flex;align-items:center;justify-content:space-between;background:#0d1326;border:1px solid ${p.is_vip ? '#f59e0b' : 'rgba(255,255,255,.08)'};border-radius:12px;padding:8px 10px;margin-bottom:6px;">
+        return `<div style="display:flex;align-items:center;justify-content:space-between;background:#0d1326;border:1.5px solid ${p.is_vip ? '#f59e0b' : 'rgba(255,255,255,.1)'};border-radius:12px;padding:8px 10px;margin-bottom:6px;">
           <div style="display:flex;align-items:center;gap:8px;">
-            <b style="width:26px;font-size:12px;">${medal}</b>
-            <img src="${h.img}" style="width:38px;height:38px;border-radius:10px;object-fit:cover;border:2px solid ${h.color};">
+            <b style="width:26px;font-size:12px;color:#94a3b8;">${medal}</b>
+            <img src="${h.img}" style="width:40px;height:40px;border-radius:10px;object-fit:cover;border:2px solid ${h.color};">
             <div>
               <div style="font-size:13px;font-weight:800;color:${p.is_vip ? '#fbbf24' : '#fff'};">${p.is_vip ? '👑 ' : ''}${p.name || 'Игрок'}</div>
               <div style="font-size:10px;color:${h.color};font-weight:700;">${h.tag}</div>
@@ -285,14 +294,18 @@
     } catch (e) {}
   }
 
+
   setInterval(() => {
     if (Date.now() < botPaidUntil && typeof balance !== 'undefined') { balance += 10; if (typeof updateUI === 'function') updateUI(); }
   }, 1000);
 
-  window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', () => {
     initCasesUI();
     syncProfileToDB();
     if (active !== 'tramp') window.ctEquipHero(active);
-    document.addEventListener('click', e => { if (e.target.closest('[onclick*="scr-top"]')) setTimeout(enhanceTopList, 350); });
+    setInterval(() => {
+      const topScr = document.getElementById('scr-top');
+      if (topScr && topScr.style.display !== 'none' && !document.getElementById('ctEnhancedTop')) enhanceTopList();
+    }, 800);
   });
 })();

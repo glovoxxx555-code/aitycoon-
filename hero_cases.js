@@ -54,6 +54,8 @@
       <div id="ctModalHeroes" class="ct-modal"><div class="ct-box">
         <div style="display:flex;justify-content:space-between;align-items:center;"><b>🎭 3D-Герои и Кейсы</b><span onclick="this.closest('.ct-modal').style.display='none'" style="font-size:20px;cursor:pointer;">✕</span></div>
         <button class="ct-btn" style="background:linear-gradient(90deg,#a855f7,#ec4899);color:#fff;" onclick="window.ctRollPack()">📦 Открыть Кибер-Кейс (🎬 +1 фрагмент)</button>
+        <div style="font-size:10px;color:#94a3b8;text-align:center;margin-top:5px;">Шансы: <span style="color:#cbd5e1;">Обычный 60%</span> • <span style="color:#38bdf8;">Редкий 27%</span> • <span style="color:#f472b6;">Эпик 11%</span> • <span style="color:#ef4444;font-weight:800;">Легенда 2%</span></div>
+                
         <div id="ctHeroesList" class="ct-grid"></div>
       </div></div>
 

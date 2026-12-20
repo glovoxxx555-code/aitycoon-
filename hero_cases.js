@@ -234,14 +234,42 @@
     document.getElementById('ctModalVip').style.display = 'flex';
   };
 
-  window.ctBuyVip = function(type) {
-    const uid = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 'ID';
-    const item = type === 'vip' ? 'VIP на 30 дней + Кибертрон ($10 / 500 Stars)' : 'Авто-кликер на 7 дней ($3 / 150 Stars)';
-    const text = encodeURIComponent(`Привет! Хочу оплатить: ${item}. Мой ID: ${uid}`);
-    const url = `https://t.me{text}`;
-    if (window.Telegram?.WebApp?.openTelegramLink) window.Telegram.WebApp.openTelegramLink(url);
-    else window.open(url, '_blank');
+    window.ctBuyVip = async function(type) {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    const workerUrl = ["https://", "aged-art-23c0.akov3239.workers.dev", "/invoice?type=", type].join("");
+    try {
+      const res = await fetch(workerUrl);
+      const data = await res.json();
+      if (!data.ok || !data.result) {
+        alert('Ошибка создания счёта. Попробуй через пару секунд.');
+        return;
+      }
+      if (tg && tg.openInvoice) {
+        tg.openInvoice(data.result, function(status) {
+          if (status === 'paid') {
+            if (type === 'vip') {
+              vipUntil = Math.max(Date.now(), vipUntil) + 30 * 86400000;
+              localStorage.setItem('ct_vip_until', vipUntil);
+              shards.cybertron = 50;
+              localStorage.setItem('ct_shards', JSON.stringify(shards));
+              if (typeof syncProfileToDB === 'function') syncProfileToDB();
+              alert('🎉 Оплата прошла! VIP на 30 дней и 3D-карта Кибертрона (50/50) активированы!');
+            } else {
+              botPaidUntil = Math.max(Date.now(), botPaidUntil) + 7 * 86400000;
+              localStorage.setItem('ct_paid_bot_until', botPaidUntil);
+              alert('🎉 Оплата прошла! Авто-кликер 24/7 активирован на 7 дней!');
+            }
+            window.ctOpenVip();
+          }
+        });
+      } else {
+        window.open(data.result, '_blank');
+      }
+    } catch (e) {
+      alert('Ошибка соединения со шлюзом оплаты.');
+    }
   };
+
 
   window.ctActivateCode = function() {
     const code = (document.getElementById('ctPromoInput').value || '').trim().toUpperCase();

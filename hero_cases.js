@@ -1,23 +1,37 @@
-/* === CYBER TYCOON: КЕЙСЫ, ФРАГМЕНТЫ (5/10/30/50), 3D-КАРТЫ, РУЛЕТКА И VIP === */
+/* === CYBER TYCOON: КЕЙСЫ, 3D-КАРТЫ, VIP ($10/30д), БОТ ($3/7д) И ТИТУЛЫ В ТОП-100 === */
 (function() {
   const HEROES = [
-    { id: 'tramp', img: 'hero_tramp.png', name: 'БРОДЯГА', sub: 'Уличный скиталец', rarity: 'ОБЫЧНЫЙ', need: 5, color: '#94a3b8', tapAdd: 0, mult: 1.0 },
-    { id: 'courier', img: 'hero_courier.png', name: 'КИБЕР-КУРЬЕР', sub: 'Призрак ночных трасс', rarity: 'ОБЫЧНЫЙ', need: 5, color: '#38bdf8', tapAdd: 1, mult: 1.1 },
-    { id: 'mechanic', img: 'hero_mechanic.png', name: 'МЕХАНИК', sub: 'Мастер плазмы и стали', rarity: 'ОБЫЧНЫЙ', need: 5, color: '#94a3b8', tapAdd: 1, mult: 1.15 },
-    { id: 'robodog', img: 'hero_robodog.png', name: 'РОБО-ДОБЕРМАН', sub: 'Охотник периметра', rarity: 'РЕДКИЙ', need: 10, color: '#3b82f6', tapAdd: 2, mult: 1.25 },
-    { id: 'hacker', img: 'hero_hacker.png', name: 'НЕОН-ХАКЕР', sub: 'Взломщик нейросетей', rarity: 'РЕДКИЙ', need: 10, color: '#00f0ff', tapAdd: 3, mult: 1.3 },
-    { id: 'neko', img: 'hero_neko.png', name: 'НЕКО-МИКО', sub: 'Хранительница кибер-храма', rarity: 'ЭПИК', need: 30, color: '#f472b6', tapAdd: 5, mult: 1.5 },
-    { id: 'dragon', img: 'hero_dragon.png', name: 'ХРОМ-ДРАКОН', sub: 'Владыка грозовых башен', rarity: 'ЭПИК', need: 30, color: '#e2e8f0', tapAdd: 7, mult: 1.75 },
-    { id: 'cybertron', img: 'hero_cybertron.png', name: 'КИБЕРТРОН', sub: 'Тёмный титан бездны', rarity: 'ЛЕГЕНДА', need: 50, color: '#ef4444', tapAdd: 15, mult: 2.0 }
+    { id: 'tramp', img: 'hero_tramp.png', name: 'БРОДЯГА', tag: '🏚️ Скиталец', sub: 'Уличный скиталец', rarity: 'ОБЫЧНЫЙ', need: 5, color: '#94a3b8', tapAdd: 0, mult: 1.0 },
+    { id: 'courier', img: 'hero_courier.png', name: 'КИБЕР-КУРЬЕР', tag: '🏍️ Призрак трасс', sub: 'Призрак ночных трасс', rarity: 'ОБЫЧНЫЙ', need: 5, color: '#38bdf8', tapAdd: 1, mult: 1.1 },
+    { id: 'mechanic', img: 'hero_mechanic.png', name: 'МЕХАНИК', tag: '🔧 Мастер стали', sub: 'Мастер плазмы и стали', rarity: 'ОБЫЧНЫЙ', need: 5, color: '#94a3b8', tapAdd: 1, mult: 1.15 },
+    { id: 'robodog', img: 'hero_robodog.png', name: 'РОБО-ДОБЕРМАН', tag: '🐕 Кибер-Пёс', sub: 'Охотник периметра', rarity: 'РЕДКИЙ', need: 10, color: '#3b82f6', tapAdd: 2, mult: 1.25 },
+    { id: 'hacker', img: 'hero_hacker.png', name: 'НЕОН-ХАКЕР', tag: '💻 Взломщик', sub: 'Взломщик нейросетей', rarity: 'РЕДКИЙ', need: 10, color: '#00f0ff', tapAdd: 3, mult: 1.3 },
+    { id: 'neko', img: 'hero_neko.png', name: 'НЕКО-МИКО', tag: '🐱 Неко-Мико', sub: 'Хранительница кибер-храма', rarity: 'ЭПИК', need: 30, color: '#f472b6', tapAdd: 5, mult: 1.5 },
+    { id: 'dragon', img: 'hero_dragon.png', name: 'ХРОМ-ДРАКОН', tag: '🐉 Хром-Дракон', sub: 'Владыка грозовых башен', rarity: 'ЭПИК', need: 30, color: '#e2e8f0', tapAdd: 7, mult: 1.75 },
+    { id: 'cybertron', img: 'hero_cybertron.png', name: 'КИБЕРТРОН', tag: '😈 КИБЕРТРОН', sub: 'Тёмный титан бездны', rarity: 'ЛЕГЕНДА', need: 50, color: '#ef4444', tapAdd: 15, mult: 2.0 }
   ];
 
   let shards = JSON.parse(localStorage.getItem('ct_shards') || '{"tramp":5}');
   if ((shards.tramp || 0) < 5) shards.tramp = 5;
   let active = localStorage.getItem('ct_active_hero') || 'tramp';
-  let hasBot = localStorage.getItem('ct_autobot') === 'true';
+  let vipUntil = Number(localStorage.getItem('ct_vip_until') || 0);
+  let botPaidUntil = Number(localStorage.getItem('ct_paid_bot_until') || 0);
 
+  const isVipNow = () => Date.now() < vipUntil;
   const isUnlocked = h => (shards[h.id] || 0) >= h.need;
   const unlockedCount = () => HEROES.filter(isUnlocked).length;
+
+  async function syncProfileToDB() {
+    try {
+      const uid = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+      if (!uid || typeof sbFetch !== 'function') return;
+      await sbFetch(`players?user_id=eq.${uid}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+        body: JSON.stringify({ skin: active, is_vip: isVipNow() })
+      });
+    } catch (e) {}
+  }
 
   function initCasesUI() {
     const st = document.createElement('style');
@@ -55,7 +69,6 @@
         <div style="display:flex;justify-content:space-between;align-items:center;"><b>🎭 3D-Герои и Кейсы</b><span onclick="this.closest('.ct-modal').style.display='none'" style="font-size:20px;cursor:pointer;">✕</span></div>
         <button class="ct-btn" style="background:linear-gradient(90deg,#a855f7,#ec4899);color:#fff;" onclick="window.ctRollPack()">📦 Открыть Кибер-Кейс (🎬 +1 фрагмент)</button>
         <div style="font-size:10px;color:#94a3b8;text-align:center;margin-top:5px;">Шансы: <span style="color:#cbd5e1;">Обычный 60%</span> • <span style="color:#38bdf8;">Редкий 27%</span> • <span style="color:#f472b6;">Эпик 11%</span> • <span style="color:#ef4444;font-weight:800;">Легенда 2%</span></div>
-                
         <div id="ctHeroesList" class="ct-grid"></div>
       </div></div>
 
@@ -84,16 +97,17 @@
 
       <div id="ctModalVip" class="ct-modal"><div class="ct-box">
         <div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#fbbf24;">👑 VIP-МАГАЗИН И STARS</b><span onclick="this.closest('.ct-modal').style.display='none'" style="font-size:20px;cursor:pointer;">✕</span></div>
+        <div id="ctVipTimer" style="font-size:11px;color:#4ade80;margin-top:6px;"></div>
         <div style="background:rgba(239,68,68,.12);border:1px solid #ef4444;border-radius:12px;padding:10px;margin:10px 0;font-size:12px;">
-          <b>😈 VIP + Целый Кибертрон (199 Stars / $3.99)</b><br>• x2 к доходу + Золотой ник в Топе<br>• Мгновенная сборка 50/50 фрагментов Кибертрона
-          <button class="ct-btn" style="background:linear-gradient(90deg,#ef4444,#f59e0b);color:#fff;" onclick="window.ctBuyVip('vip')">⚡ Купить VIP (199 Stars)</button>
+          <b>😈 VIP на 30 дней + Кибертрон ($10 / 500 Stars)</b><br>• x2 к доходу на 30 дней + Корона 👑 VIP в Топ-100<br>• Легендарный 3D-герой Кибертрон (50/50) навсегда
+          <button class="ct-btn" style="background:linear-gradient(90deg,#ef4444,#f59e0b);color:#fff;" onclick="window.ctBuyVip('vip')">⚡ Купить VIP — $10 (500 Stars)</button>
         </div>
         <div style="background:rgba(0,240,255,.1);border:1px solid #00f0ff;border-radius:12px;padding:10px;margin:10px 0;font-size:12px;">
-          <b>🤖 Авто-кликер 24/7 (149 Stars / $2.99)</b><br>• Фармит +10 тапов/сек даже в фоне
-          <button class="ct-btn" style="background:linear-gradient(90deg,#00f0ff,#0284c7);color:#000;" onclick="window.ctBuyVip('autobot')">🤖 Включить Авто-бота (149 Stars)</button>
+          <b>🤖 Авто-кликер 24/7 на 7 дней ($3 / 150 Stars)</b><br>• Сам фармит +10 тапов/сек целую неделю
+          <button class="ct-btn" style="background:linear-gradient(90deg,#00f0ff,#0284c7);color:#000;" onclick="window.ctBuyVip('autobot')">🤖 Включить Авто-бота — $3 (150 Stars)</button>
         </div>
         <div style="display:flex;gap:6px;margin-top:8px;">
-          <input id="ctPromoInput" placeholder="VIP-код активации..." style="flex:1;padding:8px;border-radius:8px;border:1px solid #334155;background:#090d1a;color:#fff;font-size:12px;">
+          <input id="ctPromoInput" placeholder="Введи код после оплаты..." style="flex:1;padding:8px;border-radius:8px;border:1px solid #334155;background:#090d1a;color:#fff;font-size:12px;">
           <button onclick="window.ctActivateCode()" style="padding:8px 12px;border-radius:8px;border:none;background:#22c55e;color:#000;font-weight:800;font-size:12px;">ОК</button>
         </div>
       </div></div>
@@ -170,36 +184,29 @@
       coinEl.style.backgroundSize = 'cover';
       coinEl.style.backgroundPosition = 'center';
     }
+    syncProfileToDB();
     window.ctOpenHeroes();
   };
 
-    window.ctRollPack = function() {
+  window.ctRollPack = function() {
     const run = () => {
       const weights = [
-        { id: 'courier', w: 30 },
-        { id: 'mechanic', w: 30 },
-        { id: 'robodog', w: 14 },
-        { id: 'hacker', w: 13 },
-        { id: 'neko', w: 6 },
-        { id: 'dragon', w: 5 },
-        { id: 'cybertron', w: 2 }
+        { id: 'courier', w: 30 }, { id: 'mechanic', w: 30 },
+        { id: 'robodog', w: 14 }, { id: 'hacker', w: 13 },
+        { id: 'neko', w: 6 }, { id: 'dragon', w: 5 }, { id: 'cybertron', w: 2 }
       ];
       let roll = Math.random() * 100, wonId = 'courier';
-      for (const item of weights) {
-        if (roll < item.w) { wonId = item.id; break; }
-        roll -= item.w;
-      }
+      for (const item of weights) { if (roll < item.w) { wonId = item.id; break; } roll -= item.w; }
       const h = HEROES.find(x => x.id === wonId);
       shards[wonId] = (shards[wonId] || 0) + 1;
       localStorage.setItem('ct_shards', JSON.stringify(shards));
       document.getElementById('ctHeroCnt').innerText = unlockedCount();
       window.ctOpenHeroes();
       window.ctInspect3D(wonId);
-      if (shards[wonId] === h.need) alert(`🎉 ПОЗДРАВЛЯЕМ! Ты собрал все ${h.need}/${h.need} фрагментов и открыл героя «${h.name}»!`);
+      if (shards[wonId] === h.need) alert(`🎉 ПОЗДРАВЛЯЕМ! Ты собрал все ${h.need}/${h.need} фрагментов и открыл «${h.name}»!`);
     };
     if (typeof showRewardedCascade === 'function') showRewardedCascade(run); else run();
   };
-
 
   window.ctOpenWheel = () => { document.getElementById('ctModalWheel').style.display = 'flex'; };
   window.ctSpinWheel = function() {
@@ -219,32 +226,73 @@
     else if (typeof showRewardedCascade === 'function') showRewardedCascade(spin); else spin();
   };
 
-  window.ctOpenVip = () => { document.getElementById('ctModalVip').style.display = 'flex'; };
-  window.ctBuyVip = function() {
-    const tg = window.Telegram && window.Telegram.WebApp;
-    const msg = 'Напиши в @ai_clicker_kz_bot свой реф-код из вкладки Друзья — активируем VIP или Авто-бота за 1 минуту!';
-    if (tg && tg.showAlert) tg.showAlert(msg); else alert(msg);
+  window.ctOpenVip = () => {
+    const t = document.getElementById('ctVipTimer');
+    const daysVip = Math.max(0, Math.ceil((vipUntil - Date.now()) / 86400000));
+    const daysBot = Math.max(0, Math.ceil((botPaidUntil - Date.now()) / 86400000));
+    t.innerText = (daysVip ? `👑 VIP активен: ещё ${daysVip} дн. ` : '') + (daysBot ? `🤖 Бот активен: ещё ${daysBot} дн.` : '');
+    document.getElementById('ctModalVip').style.display = 'flex';
+  };
+
+  window.ctBuyVip = function(type) {
+    const uid = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 'ID';
+    const item = type === 'vip' ? 'VIP на 30 дней + Кибертрон ($10 / 500 Stars)' : 'Авто-кликер на 7 дней ($3 / 150 Stars)';
+    const text = encodeURIComponent(`Привет! Хочу оплатить: ${item}. Мой ID: ${uid}`);
+    const url = `https://t.me{text}`;
+    if (window.Telegram?.WebApp?.openTelegramLink) window.Telegram.WebApp.openTelegramLink(url);
+    else window.open(url, '_blank');
   };
 
   window.ctActivateCode = function() {
     const code = (document.getElementById('ctPromoInput').value || '').trim().toUpperCase();
-    if (code === 'VIP777' || code === 'CYBER2026') {
-      localStorage.setItem('ct_is_vip', 'true');
+    if (['VIP30','CYBER10','TITAN30','VIP2026'].includes(code)) {
+      vipUntil = Math.max(Date.now(), vipUntil) + 30 * 86400000;
+      localStorage.setItem('ct_vip_until', vipUntil);
       shards.cybertron = 50;
       localStorage.setItem('ct_shards', JSON.stringify(shards));
-      alert('👑 VIP-Статус и целый Кибертрон (50/50) активированы!');
-    } else if (code === 'BOT247') {
-      hasBot = true; localStorage.setItem('ct_autobot', 'true');
-      alert('🤖 Авто-кликер 24/7 активирован!');
+      syncProfileToDB();
+      alert('👑 VIP на 30 дней и целый Кибертрон (50/50) активированы!');
+      window.ctOpenVip();
+    } else if (['BOT7','AUTO7','BOT247','DRONE7'].includes(code)) {
+      botPaidUntil = Math.max(Date.now(), botPaidUntil) + 7 * 86400000;
+      localStorage.setItem('ct_paid_bot_until', botPaidUntil);
+      alert('🤖 Авто-кликер 24/7 активирован на 7 дней!');
+      window.ctOpenVip();
     } else alert('❌ Неверный код активации');
   };
 
+  async function enhanceTopList() {
+    try {
+      if (typeof sbFetch !== 'function') return;
+      const rows = await sbFetch('players?select=user_id,name,balance,skin,is_vip&order=balance.desc&limit=100');
+      const topBox = document.querySelector('#scr-top .top-list, #topList, #leaderboardList');
+      if (!rows || !topBox) return;
+      topBox.innerHTML = rows.map((p, i) => {
+        const h = HEROES.find(x => x.id === (p.skin || 'tramp')) || HEROES[0];
+        const medal = i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : `#${i + 1}`));
+        return `<div style="display:flex;align-items:center;justify-content:space-between;background:#0d1326;border:1px solid ${p.is_vip ? '#f59e0b' : 'rgba(255,255,255,.08)'};border-radius:12px;padding:8px 10px;margin-bottom:6px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <b style="width:26px;font-size:12px;">${medal}</b>
+            <img src="${h.img}" style="width:38px;height:38px;border-radius:10px;object-fit:cover;border:2px solid ${h.color};">
+            <div>
+              <div style="font-size:13px;font-weight:800;color:${p.is_vip ? '#fbbf24' : '#fff'};">${p.is_vip ? '👑 ' : ''}${p.name || 'Игрок'}</div>
+              <div style="font-size:10px;color:${h.color};font-weight:700;">${h.tag}</div>
+            </div>
+          </div>
+          <b style="font-size:12px;color:#38bdf8;">${Number(p.balance || 0).toLocaleString()}</b>
+        </div>`;
+      }).join('');
+    } catch (e) {}
+  }
+
   setInterval(() => {
-    if (hasBot && typeof balance !== 'undefined') { balance += 10; if (typeof updateUI === 'function') updateUI(); }
+    if (Date.now() < botPaidUntil && typeof balance !== 'undefined') { balance += 10; if (typeof updateUI === 'function') updateUI(); }
   }, 1000);
 
   window.addEventListener('DOMContentLoaded', () => {
     initCasesUI();
+    syncProfileToDB();
     if (active !== 'tramp') window.ctEquipHero(active);
+    document.addEventListener('click', e => { if (e.target.closest('[onclick*="scr-top"]')) setTimeout(enhanceTopList, 350); });
   });
 })();

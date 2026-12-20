@@ -728,6 +728,17 @@
                 </button>
             </div>
         </div>
+                <div id="cyberBoxBtn" onclick="openCyberBox()" style="display:none; margin-top:10px; background:linear-gradient(90deg, rgba(255,204,51,0.2), rgba(0,240,255,0.2)); border:1px solid var(--gold); border-radius:16px; padding:10px 14px; align-items:center; justify-content:space-between; cursor:pointer; box-shadow:0 0 20px rgba(255,204,51,0.25);">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span style="font-size:24px;">🎁</span>
+                <div>
+                    <div style="font-size:12px; font-weight:900; color:var(--gold);">СЕКРЕТНЫЙ КИБЕР-БОКС</div>
+                    <div style="font-size:11px; color:var(--text-dim);">До +12,000 монет за 1 ролик!</div>
+                </div>
+            </div>
+            <span style="background:var(--gold); color:#000; font-size:11px; font-weight:900; padding:6px 10px; border-radius:10px;">Открыть</span>
+        </div>
+
     </div>
 
     <!-- ЭКРАН 2: ПРОКАЧКА -->
@@ -804,6 +815,17 @@
             </div>
             <button id="dailyClaimBtn" onclick="claimDaily()" style="background:var(--gold); color:#000; border:none; padding:10px 14px; border-radius:12px; font-weight:800; font-size:12px; flex-shrink:0; cursor:pointer;">Забрать</button>
         </div>
+                <div id="partnerBannerCard" style="display:none; background:linear-gradient(135deg, rgba(0,240,255,0.14), rgba(138,43,226,0.18)); border:1px solid var(--accent); border-radius:18px; padding:14px; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                <div>
+                    <span id="pbBadge" class="promo-badge" style="margin-bottom:4px;">ПАРТНЁР</span>
+                    <h3 id="pbTitle" style="font-size:14px; font-weight:800; margin-bottom:2px;">Заголовок</h3>
+                    <p id="pbSubtitle" style="font-size:11px; color:var(--text-dim);">Описание</p>
+                </div>
+                <button id="pbActionBtn" onclick="claimPartnerBanner()" style="background:var(--accent); color:#05050a; border:none; padding:10px 12px; border-radius:12px; font-weight:900; font-size:11px; flex-shrink:0; cursor:pointer;">Перейти</button>
+            </div>
+        </div>
+
 
         <div id="tasksList"></div>
     </div>
@@ -821,6 +843,15 @@
             <input type="number" class="redeem-input" id="adminBonusAmount" placeholder="Сумма монет (например, 100000)">
             <button class="primary-cta" style="margin-bottom:0;" onclick="adminSendCoins()">Отправить в базу</button>
         </div>
+                <div class="ref-code-box" style="flex-direction:column; align-items:stretch; gap:8px; border-color:rgba(0,240,255,0.35);">
+            <div style="font-size:11px; font-weight:700; color:var(--accent);">НАСТРОЙКА ПРОМО-БАННЕРА / ПАРТНЁРКИ</div>
+            <input type="text" class="redeem-input" id="admPbTitle" placeholder="Заголовок баннера">
+            <input type="text" class="redeem-input" id="admPbSub" placeholder="Подпись (например: +7,500 монет за переход)">
+            <input type="text" class="redeem-input" id="admPbUrl" placeholder="Ссылка (https://t.me...)">
+            <input type="number" class="redeem-input" id="admPbReward" placeholder="Награда в монетах (например: 7500)">
+            <button class="primary-cta" style="margin-bottom:0;" onclick="adminSavePromo()">Сохранить баннер для всех</button>
+        </div>
+
                 <div class="ref-code-box" style="flex-direction:column; align-items:stretch; gap:10px; border-color:rgba(255,80,80,0.35);">
             <div style="font-size:11px; font-weight:700; color:#ff6b6b;">УПРАВЛЕНИЕ СЕЗОНОМ И СБРОС</div>
             <button onclick="adminResetMe()" style="background:rgba(255,80,80,0.18); border:1px solid #ff6b6b; color:#ff6b6b; padding:12px; border-radius:12px; font-weight:800; font-size:13px; cursor:pointer;">🔄 Обнулить себя и начать с 0</button>
@@ -882,6 +913,7 @@
                 <h3 id="pvpResTitle" style="font-size:22px; font-weight:900; margin-bottom:6px;">ПОБЕДА!</h3>
                 <div id="pvpResScore" style="font-size:15px; color:var(--text-dim); margin-bottom:12px;">Счёт: 0 : 0</div>
                 <div id="pvpResPrize" style="font-size:18px; font-weight:900; color:var(--gold); background:rgba(255,204,51,0.12); border:1px solid rgba(255,204,51,0.3); padding:10px; border-radius:14px; margin-bottom:18px;">+1,800 монет</div>
+                <button id="pvpDoubleBtn" onclick="doublePvpWin()" style="display:none; width:100%; padding:13px; border-radius:14px; border:none; background:linear-gradient(90deg, var(--accent), #00ffaa); color:#05050a; font-weight:900; font-size:13px; margin-bottom:10px; cursor:pointer;">🎬 Удвоить выигрыш ×2</button>
                 <button id="pvpResCloseBtn" onclick="closePvpResult()" disabled style="width:100%; padding:14px; border-radius:14px; border:none; background:rgba(255,255,255,0.1); color:var(--text-dim); font-weight:800; font-size:14px; cursor:pointer;">Подожди...</button>
             </div>
         </div>

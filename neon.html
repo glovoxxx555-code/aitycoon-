@@ -843,6 +843,14 @@
             <input type="number" class="redeem-input" id="adminBonusAmount" placeholder="Сумма монет (например, 100000)">
             <button class="primary-cta" style="margin-bottom:0;" onclick="adminSendCoins()">Отправить в базу</button>
         </div>
+                <div class="ref-code-box" style="flex-direction:column; align-items:stretch; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:11px; font-weight:700; color:var(--gold);">ТОП-10 ИГРОКОВ (НАЖМИ НА КОД)</span>
+                <button onclick="loadAdminTop()" style="background:rgba(255,255,255,0.1); border:none; color:#fff; font-size:10px; padding:4px 8px; border-radius:6px; cursor:pointer;">Обновить</button>
+            </div>
+            <div id="adminTopList" style="font-size:12px; color:var(--text-dim);">Загрузка списка...</div>
+        </div>
+
                 <div class="ref-code-box" style="flex-direction:column; align-items:stretch; gap:8px; border-color:rgba(0,240,255,0.35);">
             <div style="font-size:11px; font-weight:700; color:var(--accent);">НАСТРОЙКА ПРОМО-БАННЕРА / ПАРТНЁРКИ</div>
             <input type="text" class="redeem-input" id="admPbTitle" placeholder="Заголовок баннера">
@@ -1090,6 +1098,8 @@
                     body: {
                         user_id: String(user.id),
                         name: user.first_name,
+                     username: user.username || "",
+                        
                         balance: Math.floor(state.balance),
                         profit_per_hour: Math.floor(state.profitPerHour),
                         ref_code: myCode,
@@ -2133,6 +2143,30 @@
                 syncWithCloud(false);
             });
         }
+                        async function loadAdminTop() {
+            if (String(user.id) !== String(ADMIN_ID)) return;
+            const box = document.getElementById("adminTopList");
+            if (!box) return;
+            box.innerHTML = "Загрузка...";
+            try {
+                const rows = await sbFetch("players?select=name,username,balance,ref_code&order=balance.desc&limit=10");
+                if (!rows || rows.length === 0) {
+                    box.innerHTML = "Игроков пока нет";
+                    return;
+                }
+                box.innerHTML = rows.map(function(p, idx) {
+                    const uTag = p.username ? (" (@" + p.username + ")") : "";
+                    const code = p.ref_code || "Нет кода";
+                    return '<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.06);">' +
+                        '<div><b>#' + (idx + 1) + ' ' + (p.name || "Игрок") + '</b>' + uTag + '<br><span style="color:var(--gold); font-size:11px;">₿ ' + Number(p.balance || 0).toLocaleString("ru-RU") + '</span></div>' +
+                        '<button onclick="document.getElementById(\'adminTargetCode\').value=\'' + code + '\'" style="background:rgba(0,240,255,0.15); border:1px solid var(--accent); color:var(--accent); padding:5px 8px; border-radius:8px; font-size:11px; font-weight:800; cursor:pointer;">' + code + '</button>' +
+                    '</div>';
+                }).join("");
+            } catch (e) {
+                box.innerHTML = "Ошибка загрузки";
+            }
+        }
+
 
 
 
@@ -2153,6 +2187,8 @@
                 renderTasks();
             }
             if (id === "top") renderTop();
+            if (id === "admin") loadAdminTop();
+        
         }
 
         setInterval(function() {

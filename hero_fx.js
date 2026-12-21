@@ -122,4 +122,104 @@
       setTimeout(() => { cancelAnimationFrame(raf); ov.style.display = 'none'; onDone(); }, 3500);
     }, 2200);
   };
+    window.ctPlayUnlockEvolution = function(hero, onDone) {
+    const ov = document.getElementById('ctFxOverlay');
+    const stage = document.getElementById('ctFxStage');
+    const cvs = document.getElementById('ctFxCanvas');
+    if (!ov || !stage || !cvs) { if (onDone) onDone(); return; }
+
+    const ctx = cvs.getContext('2d');
+    cvs.width = window.innerWidth;
+    cvs.height = window.innerHeight;
+    const cx = cvs.width / 2, cy = cvs.height / 2;
+    const col = hero.color || '#fbbf24';
+
+    ov.style.background = '#03050c';
+    ov.style.display = 'flex';
+    stage.innerHTML = `
+      <div id="ctEvoStatus" style="color:${col};font-size:12px;font-weight:900;letter-spacing:3px;text-transform:uppercase;text-shadow:0 0 15px ${col};">
+        ⚡ СИНТЕЗ ${hero.need}/${hero.need} ФРАГМЕНТОВ...
+      </div>
+    `;
+
+    const shardsPts = Array.from({ length: Math.min(hero.need * 2, 60) }, (_, i) => {
+      const ang = (i / 30) * Math.PI * 2 + Math.random();
+      const dist = Math.max(cvs.width, cvs.height) * (0.55 + Math.random() * 0.35);
+      return { ang, dist, spd: 3.5 + Math.random() * 2.5, rot: 0.06 + Math.random() * 0.05, sz: 4 + Math.random() * 4 };
+    });
+
+    let raf, coreR = 8, flash = 0, exploded = false;
+    const loop = () => {
+      ctx.fillStyle = 'rgba(3, 5, 12, 0.28)';
+      ctx.fillRect(0, 0, cvs.width, cvs.height);
+
+      if (!exploded) {
+        shardsPts.forEach(p => {
+          p.ang += p.rot;
+          p.dist = Math.max(0, p.dist - p.spd);
+          const x = cx + Math.cos(p.ang) * p.dist;
+          const y = cy + Math.sin(p.ang) * p.dist;
+          ctx.fillStyle = col;
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = col;
+          ctx.beginPath();
+          ctx.arc(x, y, p.sz, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        coreR = Math.min(75, coreR + 0.55);
+        const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, coreR);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.4, col);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      if (flash > 0.01) {
+        ctx.fillStyle = `rgba(255,255,255,${flash})`;
+        ctx.fillRect(0, 0, cvs.width, cvs.height);
+        flash *= 0.84;
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    loop();
+
+    if (window.Telegram?.WebApp?.HapticFeedback) {
+      window.Telegram.WebApp.HapticFeedback.impactOccurred('medium');
+    }
+
+    setTimeout(() => {
+      exploded = true;
+      flash = 1.0;
+      if (window.Telegram?.WebApp?.HapticFeedback) {
+        window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
+      }
+      stage.innerHTML = `
+        <div style="animation:ctZoom 0.5s cubic-bezier(0.16,1,0.3,1) forwards;text-align:center;">
+          <div style="color:#fbbf24;font-size:11px;font-weight:900;letter-spacing:3px;margin-bottom:8px;">🏆 НОВЫЙ ГЕРОЙ РАЗБЛОКИРОВАН!</div>
+          <div style="width:230px;height:330px;margin:0 auto;border-radius:20px;border:3px solid ${col};box-shadow:0 0 45px ${col};overflow:hidden;position:relative;">
+            <img src="${hero.img}" style="width:100%;height:100%;object-fit:cover;">
+            <div style="position:absolute;inset:auto 0 0 0;background:linear-gradient(to top,#040711 60%,transparent);padding:30px 10px 12px;">
+              <div style="font-size:19px;font-weight:900;color:#fff;">${hero.name}</div>
+              <div style="font-size:11px;color:${col};font-weight:800;margin-top:2px;">Титул: ${hero.tag}</div>
+              <div style="font-size:11px;color:#4ade80;font-weight:800;margin-top:3px;">+${hero.tapAdd} к тапу • ×${hero.mult} доход</div>
+            </div>
+          </div>
+          <button id="ctEvoClaimBtn" style="margin-top:14px;padding:12px 26px;border:none;border-radius:12px;background:linear-gradient(90deg,#fbbf24,#f59e0b);color:#090d16;font-weight:900;font-size:13px;letter-spacing:1px;cursor:pointer;box-shadow:0 6px 20px rgba(245,158,11,0.45);">
+            ⚡ НАДЕТЬ ГЕРОЯ И ТИТУЛ
+          </button>
+        </div>
+      `;
+      document.getElementById('ctEvoClaimBtn').onclick = () => {
+        cancelAnimationFrame(raf);
+        ov.style.display = 'none';
+        if (typeof window.ctEquipHero === 'function') window.ctEquipHero(hero.id);
+        if (onDone) onDone();
+      };
+    }, 1800);
+  };
+
 })();

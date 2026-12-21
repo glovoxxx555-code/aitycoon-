@@ -209,7 +209,13 @@
         window.ctInspect3D(wonId);
         const card = document.getElementById('ct3DCard');
         if (card) { card.classList.remove('ct-slam'); void card.offsetWidth; card.classList.add('ct-slam'); }
-        if (shards[wonId] === h.need) alert(`🎉 ПОЗДРАВЛЯЕМ! Ты собрал все ${h.need}/${h.need} фрагментов и открыл «${h.name}»!`);
+             if (shards[wonId] === h.need && typeof window.ctPlayUnlockEvolution === 'function') {
+       document.getElementById('ct3DModal').style.display = 'none';
+       window.ctPlayUnlockEvolution(h, () => window.ctOpenHeroes());
+     } else if (shards[wonId] === h.need) {
+       alert(`🎉 ПОЗДРАВЛЯЕМ! Ты собрал все ${h.need}/${h.need} фрагментов и открыл «${h.name}»!`);
+             }
+        
       };
       if (typeof window.ctPlayHeroCutscene === 'function') window.ctPlayHeroCutscene(wonId, finish);
       else finish();

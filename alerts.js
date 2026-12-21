@@ -107,4 +107,17 @@
     queue.push(msg);
     showNext();
   };
+    setTimeout(async () => {
+    try {
+      const uid = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+      if (uid && typeof sbFetch === 'function') {
+        await sbFetch(`players?user_id=eq.${uid}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+          body: JSON.stringify({ last_seen: new Date().toISOString() })
+        });
+      }
+    } catch (e) {}
+  }, 2500);
+  
 })();

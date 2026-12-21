@@ -173,7 +173,7 @@
     document.getElementById('ctModalHeroes').style.display = 'flex';
   };
 
-  window.ctEquipHero = function(id) {
+    window.ctEquipHero = function(id, silent) {
     const h = HEROES.find(x => x.id === id);
     if (!h || !isUnlocked(h)) return;
     active = id;
@@ -185,8 +185,10 @@
       coinEl.style.backgroundPosition = 'center';
     }
     syncProfileToDB();
-    window.ctOpenHeroes();
+    if (document.getElementById('ctEnhancedTop')) enhanceTopList();
+    if (!silent) window.ctOpenHeroes();
   };
+
 
   window.ctRollPack = function() {
     const run = () => {
@@ -295,12 +297,23 @@
     } else alert('❌ Неверный код активации');
   };
 
-    async function enhanceTopList() {
+      async function enhanceTopList() {
     try {
       if (typeof sbFetch !== 'function') return;
-      const rows = await sbFetch('players?select=user_id,name,balance,skin,is_vip&order=balance.desc&limit=100');
+      const uid = String(window.Telegram?.WebApp?.initDataUnsafe?.user?.id || '');
+      const rows = await sbFetch('players?select=*&order=balance.desc&limit=100');
       const scrTop = document.getElementById('scr-top');
       if (!rows || !scrTop) return;
+
+      rows.forEach(p => {
+        if (uid && (String(p.user_id) === uid || String(p.id) === uid)) {
+          p.skin = active;
+          p.is_vip = isVipNow();
+          if (typeof balance !== 'undefined') p.balance = Math.max(Number(p.balance || 0), Number(balance));
+        }
+      });
+      rows.sort((a, b) => Number(b.balance || 0) - Number(a.balance || 0));
+
       let topBox = document.getElementById('ctEnhancedTop');
       if (!topBox) {
         topBox = document.createElement('div');
@@ -310,6 +323,7 @@
         if (oldList) oldList.style.display = 'none';
         scrTop.appendChild(topBox);
       }
+
       topBox.innerHTML = rows.map((p, i) => {
         const h = HEROES.find(x => x.id === (p.skin || 'tramp')) || HEROES[0];
         const medal = i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : `#${i + 1}`));
@@ -328,18 +342,17 @@
     } catch (e) {}
   }
 
-
   setInterval(() => {
     if (Date.now() < botPaidUntil && typeof balance !== 'undefined') { balance += 10; if (typeof updateUI === 'function') updateUI(); }
   }, 1000);
 
-    window.addEventListener('DOMContentLoaded', () => {
+  window.addEventListener('DOMContentLoaded', () => {
     initCasesUI();
     syncProfileToDB();
-    if (active !== 'tramp') window.ctEquipHero(active);
+    if (active !== 'tramp') window.ctEquipHero(active, true);
     setInterval(() => {
       const topScr = document.getElementById('scr-top');
-      if (topScr && topScr.style.display !== 'none' && !document.getElementById('ctEnhancedTop')) enhanceTopList();
-    }, 800);
+      if (topScr && topScr.style.display !== 'none') enhanceTopList();
+    }, 3000);
   });
 })();

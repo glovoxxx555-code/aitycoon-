@@ -201,11 +201,16 @@
       shards[wonId] = (shards[wonId] || 0) + 1;
       localStorage.setItem('ct_shards', JSON.stringify(shards));
       document.getElementById('ctHeroCnt').innerText = unlockedCount();
-      window.ctOpenHeroes();
-     window.ctInspect3D(wonId, true);
-      
-      if (shards[wonId] === h.need) alert(`🎉 ПОЗДРАВЛЯЕМ! Ты собрал все ${h.need}/${h.need} фрагментов и открыл «${h.name}»!`);
-    };
+      const finish = () => {
+        window.ctOpenHeroes();
+        window.ctInspect3D(wonId);
+        const card = document.getElementById('ct3DCard');
+        if (card) { card.classList.remove('ct-slam'); void card.offsetWidth; card.classList.add('ct-slam'); }
+        if (shards[wonId] === h.need) alert(`🎉 ПОЗДРАВЛЯЕМ! Ты собрал все ${h.need}/${h.need} фрагментов и открыл «${h.name}»!`);
+      };
+      if (typeof window.ctPlayHeroCutscene === 'function') window.ctPlayHeroCutscene(wonId, finish);
+      else finish();
+ };
     if (typeof showRewardedCascade === 'function') showRewardedCascade(run); else run();
   };
 

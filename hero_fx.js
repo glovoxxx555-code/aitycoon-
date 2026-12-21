@@ -312,5 +312,24 @@
       coin.style.animation = 'ctHeroBreathe 3.4s ease-in-out infinite';
     }, 130);
   });
+  let ctDraggingCard = false;
+  document.addEventListener('pointerdown', (e) => {
+    const card = e.target.closest('#ct3DCard');
+    if (!card) return;
+    ctDraggingCard = true;
+    card.style.animation = 'none';
+  });
+  const resumeCardFloat = () => {
+    if (!ctDraggingCard) return;
+    ctDraggingCard = false;
+    const card = document.getElementById('ct3DCard');
+    if (card) {
+      card.style.transform = '';
+      card.style.animation = 'ctCardFloat 4.5s ease-in-out infinite';
+    }
+  };
+  document.addEventListener('pointerup', resumeCardFloat);
+  document.addEventListener('pointercancel', resumeCardFloat);
+  document.addEventListener('touchend', resumeCardFloat);
 
 })();

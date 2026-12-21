@@ -122,7 +122,7 @@
       setTimeout(() => { cancelAnimationFrame(raf); ov.style.display = 'none'; onDone(); }, 3500);
     }, 2200);
   };
-    window.ctPlayUnlockEvolution = function(hero, onDone) {
+      window.ctPlayUnlockEvolution = function(hero, onDone) {
     const ov = document.getElementById('ctFxOverlay');
     const stage = document.getElementById('ctFxStage');
     const cvs = document.getElementById('ctFxCanvas');
@@ -134,46 +134,83 @@
     const cx = cvs.width / 2, cy = cvs.height / 2;
     const col = hero.color || '#fbbf24';
 
-    ov.style.background = '#03050c';
+    ov.style.background = '#02040a';
     ov.style.display = 'flex';
     stage.innerHTML = `
-      <div id="ctEvoStatus" style="color:${col};font-size:12px;font-weight:900;letter-spacing:3px;text-transform:uppercase;text-shadow:0 0 15px ${col};">
-        ⚡ СИНТЕЗ ${hero.need}/${hero.need} ФРАГМЕНТОВ...
+      <div id="ctEvoStatus" style="margin-top:260px;color:${col};font-size:12px;font-weight:900;letter-spacing:3px;text-transform:uppercase;text-shadow:0 0 15px ${col};">
+        СБОР ФРАГМЕНТОВ (${hero.need}/${hero.need})...
       </div>
     `;
 
-    const shardsPts = Array.from({ length: Math.min(hero.need * 2, 60) }, (_, i) => {
-      const ang = (i / 30) * Math.PI * 2 + Math.random();
-      const dist = Math.max(cvs.width, cvs.height) * (0.55 + Math.random() * 0.35);
-      return { ang, dist, spd: 3.5 + Math.random() * 2.5, rot: 0.06 + Math.random() * 0.05, sz: 4 + Math.random() * 4 };
+    // Осколки стартуют строго со всех краёв экрана (верх, низ, лево, право)
+    const count = Math.max(12, Math.min(hero.need * 2, 50));
+    const shardsPts = Array.from({ length: count }, (_, i) => {
+      const side = i % 4;
+      let sx = 0, sy = 0;
+      if (side === 0) { sx = Math.random() * cvs.width; sy = -20; }
+      else if (side === 1) { sx = cvs.width + 20; sy = Math.random() * cvs.height; }
+      else if (side === 2) { sx = Math.random() * cvs.width; sy = cvs.height + 20; }
+      else { sx = -20; sy = Math.random() * cvs.height; }
+      return {
+        x: sx, y: sy, sx, sy,
+        delay: (i / count) * 0.35,
+        sz: 4 + Math.random() * 4,
+        absorbed: false
+      };
     });
 
-    let raf, coreR = 8, flash = 0, exploded = false;
-    const loop = () => {
-      ctx.fillStyle = 'rgba(3, 5, 12, 0.28)';
+    const startTime = performance.now();
+    let raf, flash = 0, exploded = false;
+
+    const loop = (now) => {
+      const elapsed = (now - startTime) / 1000;
+      ctx.fillStyle = 'rgba(2, 4, 10, 0.24)';
       ctx.fillRect(0, 0, cvs.width, cvs.height);
 
       if (!exploded) {
+        // Этап 1: Полёт осколков со всех сторон в центр (0..2.7 сек)
         shardsPts.forEach(p => {
-          p.ang += p.rot;
-          p.dist = Math.max(0, p.dist - p.spd);
-          const x = cx + Math.cos(p.ang) * p.dist;
-          const y = cy + Math.sin(p.ang) * p.dist;
+          if (elapsed < p.delay || p.absorbed) return;
+          const t = Math.min(1, (elapsed - p.delay) / 2.1);
+          const ease = t * t * (3 - 2 * t);
+          p.x = p.sx + (cx - p.sx) * ease;
+          p.y = p.sy + (cy - p.sy) * ease;
+          if (t >= 0.99) p.absorbed = true;
+
           ctx.fillStyle = col;
-          ctx.shadowBlur = 12;
+          ctx.shadowBlur = 14;
           ctx.shadowColor = col;
           ctx.beginPath();
-          ctx.arc(x, y, p.sz, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, p.sz, 0, Math.PI * 2);
           ctx.fill();
         });
-        coreR = Math.min(75, coreR + 0.55);
-        const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, coreR);
+
+        // Этап 2: Формирование и тряска энергетического шара в центре
+        const progress = Math.min(1, elapsed / 4.5);
+        let coreR = 10 + progress * 58;
+        let shakeX = 0, shakeY = 0;
+
+        if (elapsed > 2.3) {
+          const intensity = (elapsed - 2.3) * 7.5;
+          shakeX = (Math.random() - 0.5) * intensity;
+          shakeY = (Math.random() - 0.5) * intensity;
+          coreR += Math.sin(elapsed * 45) * 5;
+        }
+
+        const grad = ctx.createRadialGradient(cx + shakeX, cy + shakeY, 4, cx + shakeX, cy + shakeY, coreR * 1.4);
         grad.addColorStop(0, '#ffffff');
-        grad.addColorStop(0.4, col);
+        grad.addColorStop(0.35, col);
+        grad.addColorStop(0.75, col + '55');
         grad.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+        ctx.arc(cx + shakeX, cy + shakeY, coreR * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Внутреннее плотное ядро шара
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(cx + shakeX, cy + shakeY, coreR * 0.42, 0, Math.PI * 2);
         ctx.fill();
         ctx.shadowBlur = 0;
       }
@@ -181,26 +218,36 @@
       if (flash > 0.01) {
         ctx.fillStyle = `rgba(255,255,255,${flash})`;
         ctx.fillRect(0, 0, cvs.width, cvs.height);
-        flash *= 0.84;
+        flash *= 0.86;
       }
       raf = requestAnimationFrame(loop);
     };
-    loop();
+    raf = requestAnimationFrame(loop);
 
-    if (window.Telegram?.WebApp?.HapticFeedback) {
-      window.Telegram.WebApp.HapticFeedback.impactOccurred('medium');
-    }
+    // Нарастающая вибрация при сжатии и тряске шара
+    setTimeout(() => {
+      const st = document.getElementById('ctEvoStatus');
+      if (st) st.innerText = '⚠️ КРИТИЧЕСКАЯ МАССА ЭНЕРГИИ...';
+      if (navigator.vibrate) navigator.vibrate([80, 60, 100, 50, 140, 40, 220]);
+      if (window.Telegram?.WebApp?.HapticFeedback) window.Telegram.WebApp.HapticFeedback.impactOccurred('heavy');
+    }, 2400);
 
+    setTimeout(() => {
+      if (navigator.vibrate) navigator.vibrate([150, 40, 250]);
+      if (window.Telegram?.WebApp?.HapticFeedback) window.Telegram.WebApp.HapticFeedback.impactOccurred('heavy');
+    }, 3600);
+
+    // Этап 3: Взрыв шара на 4.6 секунде и превращение в 3D-карту
     setTimeout(() => {
       exploded = true;
       flash = 1.0;
-      if (window.Telegram?.WebApp?.HapticFeedback) {
-        window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
-      }
+      if (navigator.vibrate) navigator.vibrate(300);
+      if (window.Telegram?.WebApp?.HapticFeedback) window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
+
       stage.innerHTML = `
-        <div style="animation:ctZoom 0.5s cubic-bezier(0.16,1,0.3,1) forwards;text-align:center;">
-          <div style="color:#fbbf24;font-size:11px;font-weight:900;letter-spacing:3px;margin-bottom:8px;">🏆 НОВЫЙ ГЕРОЙ РАЗБЛОКИРОВАН!</div>
-          <div style="width:230px;height:330px;margin:0 auto;border-radius:20px;border:3px solid ${col};box-shadow:0 0 45px ${col};overflow:hidden;position:relative;">
+        <div style="animation:ctZoom 0.55s cubic-bezier(0.16,1,0.3,1) forwards;text-align:center;">
+          <div style="color:#fbbf24;font-size:11px;font-weight:900;letter-spacing:3px;margin-bottom:8px;">🏆 СИНТЕЗ ЗАВЕРШЁН!</div>
+          <div style="width:235px;height:335px;margin:0 auto;border-radius:20px;border:3px solid ${col};box-shadow:0 0 50px ${col};overflow:hidden;position:relative;">
             <img src="${hero.img}" style="width:100%;height:100%;object-fit:cover;">
             <div style="position:absolute;inset:auto 0 0 0;background:linear-gradient(to top,#040711 60%,transparent);padding:30px 10px 12px;">
               <div style="font-size:19px;font-weight:900;color:#fff;">${hero.name}</div>
@@ -208,7 +255,7 @@
               <div style="font-size:11px;color:#4ade80;font-weight:800;margin-top:3px;">+${hero.tapAdd} к тапу • ×${hero.mult} доход</div>
             </div>
           </div>
-          <button id="ctEvoClaimBtn" style="margin-top:14px;padding:12px 26px;border:none;border-radius:12px;background:linear-gradient(90deg,#fbbf24,#f59e0b);color:#090d16;font-weight:900;font-size:13px;letter-spacing:1px;cursor:pointer;box-shadow:0 6px 20px rgba(245,158,11,0.45);">
+          <button id="ctEvoClaimBtn" style="margin-top:14px;padding:13px 26px;border:none;border-radius:12px;background:linear-gradient(90deg,#fbbf24,#f59e0b);color:#090d16;font-weight:900;font-size:13px;letter-spacing:1px;cursor:pointer;box-shadow:0 6px 20px rgba(245,158,11,0.45);">
             ⚡ НАДЕТЬ ГЕРОЯ И ТИТУЛ
           </button>
         </div>
@@ -219,7 +266,8 @@
         if (typeof window.ctEquipHero === 'function') window.ctEquipHero(hero.id);
         if (onDone) onDone();
       };
-    }, 1800);
+    }, 4600);
   };
+
 
 })();

@@ -98,14 +98,15 @@
       <div id="ctModalVip" class="ct-modal"><div class="ct-box">
         <div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#fbbf24;">👑 VIP-МАГАЗИН И STARS</b><span onclick="this.closest('.ct-modal').style.display='none'" style="font-size:20px;cursor:pointer;">✕</span></div>
         <div id="ctVipTimer" style="font-size:11px;color:#4ade80;margin-top:6px;"></div>
-        <div style="background:rgba(239,68,68,.12);border:1px solid #ef4444;border-radius:12px;padding:10px;margin:10px 0;font-size:12px;">
-          <b>😈 VIP на 30 дней + Кибертрон ($10 / 500 Stars)</b><br>• x2 к доходу на 30 дней + Корона 👑 VIP в Топ-100<br>• Легендарный 3D-герой Кибертрон (50/50) навсегда
-          <button class="ct-btn" style="background:linear-gradient(90deg,#ef4444,#f59e0b);color:#fff;" onclick="window.ctBuyVip('vip')">⚡ Купить VIP — $10 (500 Stars)</button>
+                <div style="background:rgba(239,68,68,.12);border:1px solid #ef4444;border-radius:12px;padding:10px;margin:10px 0;font-size:12px;">
+          <b>😈 VIP на 30 дней + Кибертрон ($9.99 / 499 Stars)</b><br>• x2 к доходу на 30 дней + Корона 👑 VIP в Топ-100<br>• Легендарный 3D-герой Кибертрон (50/50) навсегда
+          <button class="ct-btn" style="background:linear-gradient(90deg,#ef4444,#f59e0b);color:#fff;" onclick="window.ctBuyVip('vip')">⚡ Купить VIP — $9.99 (499 Stars)</button>
         </div>
         <div style="background:rgba(0,240,255,.1);border:1px solid #00f0ff;border-radius:12px;padding:10px;margin:10px 0;font-size:12px;">
-          <b>🤖 Авто-кликер 24/7 на 7 дней ($3 / 150 Stars)</b><br>• Сам фармит +10 тапов/сек целую неделю
-          <button class="ct-btn" style="background:linear-gradient(90deg,#00f0ff,#0284c7);color:#000;" onclick="window.ctBuyVip('autobot')">🤖 Включить Авто-бота — $3 (150 Stars)</button>
+          <b>🤖 Авто-кликер 24/7 на 7 дней ($2.99 / 149 Stars)</b><br>• Сам фармит +10 тапов/сек целую неделю
+          <button class="ct-btn" style="background:linear-gradient(90deg,#00f0ff,#0284c7);color:#000;" onclick="window.ctBuyVip('autobot')">🤖 Включить Авто-бота — $2.99 (149 Stars)</button>
         </div>
+
         <div style="display:flex;gap:6px;margin-top:8px;">
           <input id="ctPromoInput" placeholder="Введи код после оплаты..." style="flex:1;padding:8px;border-radius:8px;border:1px solid #334155;background:#090d1a;color:#fff;font-size:12px;">
           <button onclick="window.ctActivateCode()" style="padding:8px 12px;border-radius:8px;border:none;background:#22c55e;color:#000;font-weight:800;font-size:12px;">ОК</button>
@@ -213,7 +214,10 @@
       if (typeof window.ctPlayHeroCutscene === 'function') window.ctPlayHeroCutscene(wonId, finish);
       else finish();
  };
-    if (typeof showRewardedCascade === 'function') showRewardedCascade(run); else run();
+        if (localStorage.getItem('ct_admin_noads') === 'true') run();
+    else if (typeof showRewardedCascade === 'function') showRewardedCascade(run);
+    else run();
+    
   };
 
   window.ctOpenWheel = () => { document.getElementById('ctModalWheel').style.display = 'flex'; };
@@ -279,23 +283,48 @@
   };
 
 
-  window.ctActivateCode = function() {
+    window.ctActivateCode = function() {
     const code = (document.getElementById('ctPromoInput').value || '').trim().toUpperCase();
-    if (['VIP30','CYBER10','TITAN30','VIP2026'].includes(code)) {
-      vipUntil = Math.max(Date.now(), vipUntil) + 30 * 86400000;
+    if (code === 'VIPON') {
+      vipUntil = Date.now() + 30 * 86400000;
       localStorage.setItem('ct_vip_until', vipUntil);
       shards.cybertron = 50;
       localStorage.setItem('ct_shards', JSON.stringify(shards));
+      document.getElementById('ctHeroCnt').innerText = unlockedCount();
       syncProfileToDB();
-      alert('👑 VIP на 30 дней и целый Кибертрон (50/50) активированы!');
+      if (document.getElementById('ctEnhancedTop')) enhanceTopList();
+      alert('👑 VIP на 30 дней и Кибертрон (50/50) ВКЛЮЧЕНЫ!');
       window.ctOpenVip();
-    } else if (['BOT7','AUTO7','BOT247','DRONE7'].includes(code)) {
-      botPaidUntil = Math.max(Date.now(), botPaidUntil) + 7 * 86400000;
-      localStorage.setItem('ct_paid_bot_until', botPaidUntil);
-      alert('🤖 Авто-кликер 24/7 активирован на 7 дней!');
+    } else if (code === 'VIPOFF') {
+      vipUntil = 0;
+      botPaidUntil = 0;
+      delete shards.cybertron;
+      active = 'tramp';
+      localStorage.setItem('ct_vip_until', '0');
+      localStorage.setItem('ct_paid_bot_until', '0');
+      localStorage.setItem('ct_shards', JSON.stringify(shards));
+      localStorage.setItem('ct_active_hero', 'tramp');
+      document.getElementById('ctHeroCnt').innerText = unlockedCount();
+      window.ctEquipHero('tramp', true);
+      alert('🔄 VIP, Авто-бот и Кибертрон ПОЛНОСТЬЮ СБРОШЕНЫ до нуля!');
       window.ctOpenVip();
-    } else alert('❌ Неверный код активации');
+    } else if (code === 'RESETCARDS') {
+      shards = { tramp: 5 };
+      active = 'tramp';
+      localStorage.setItem('ct_shards', JSON.stringify(shards));
+      localStorage.setItem('ct_active_hero', 'tramp');
+      document.getElementById('ctHeroCnt').innerText = '1';
+      window.ctEquipHero('tramp', true);
+      alert('🔄 Все карты сброшены до стартового Бродяги!');
+    } else if (code === 'NOADS') {
+      localStorage.setItem('ct_admin_noads', 'true');
+      alert('🚫 Реклама на кейсах ОТКЛЮЧЕНА!');
+    } else if (code === 'ADSON') {
+      localStorage.removeItem('ct_admin_noads');
+      alert('📺 Реклама снова ВКЛЮЧЕНА!');
+    } else alert('❌ Неизвестная команда');
   };
+
 
       async function enhanceTopList() {
     try {

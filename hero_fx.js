@@ -248,7 +248,7 @@
     });
   };
 
-  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
     const origInspect = window.ctInspect3D;
     if (typeof origInspect === 'function') {
       window.ctInspect3D = function(id, fromCase) {
@@ -264,9 +264,12 @@
             if (id === 'neko') card.classList.add('ct-aura-neko');
           }
         };
-        if (fromCase) window.ctPlayHeroCutscene(id, showCard);
-        else showCard();
+        if (fromCase && typeof window.ctPlayHeroCutscene === 'function') {
+          window.ctPlayHeroCutscene(id, showCard);
+        } else {
+          showCard();
+        }
       };
     }
-  });
+  }, 400);
 })();

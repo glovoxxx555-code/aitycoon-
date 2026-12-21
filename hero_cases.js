@@ -202,7 +202,8 @@
       localStorage.setItem('ct_shards', JSON.stringify(shards));
       document.getElementById('ctHeroCnt').innerText = unlockedCount();
       window.ctOpenHeroes();
-      window.ctInspect3D(wonId);
+     window.ctInspect3D(wonId, true);
+      
       if (shards[wonId] === h.need) alert(`🎉 ПОЗДРАВЛЯЕМ! Ты собрал все ${h.need}/${h.need} фрагментов и открыл «${h.name}»!`);
     };
     if (typeof showRewardedCascade === 'function') showRewardedCascade(run); else run();

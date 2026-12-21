@@ -1,16 +1,7 @@
-/* === CYBER TYCOON: ЖИДКОЕ КОЛЬЦО КОМБО + ЭФФЕКТ ЗАТЕМНЕНИЯ (ТОЧНАЯ ПРИВЯЗКА) === */
+/* === CYBER TYCOON: ЖИДКОЕ КОЛЬЦО КОМБО (БЕЗ ЗАТЕМНЕНИЯ ЭКРАНА) === */
 (function() {
   const st = document.createElement('style');
   st.innerHTML = `
-    #ctBlackout {
-      position:fixed; inset:0; background:rgba(2, 4, 10, 0.94);
-      opacity:0; pointer-events:none; z-index:9500;
-      transition:opacity 0.4s ease-out;
-    }
-    #ctBlackout.active { opacity:1; }
-    .ct-focus-top {
-      position:relative !important; z-index:9510 !important;
-    }
     #ctLiquidOverlay {
       position:fixed; pointer-events:none; z-index:9515;
       display:flex; align-items:center; justify-content:center;
@@ -39,6 +30,13 @@
   let lastTap = 0;
   let lastTier = 1;
 
+  function isMineScreenActive() {
+    const mine = document.getElementById('scr-mine');
+    if (!mine) return false;
+    const style = window.getComputedStyle(mine);
+    return mine.classList.contains('active') && style.display !== 'none';
+  }
+
   function getTier(val) {
     if (val >= 95) return { mult: 5, label: '🔥 OVERDRIVE ×5.0', col: '#ef4444' };
     if (val >= 70) return { mult: 3, label: '⚡ ПОТОК ×3.0', col: '#f59e0b' };
@@ -52,11 +50,7 @@
   }
 
   function initCombo() {
-    if (document.getElementById('ctBlackout')) return;
-
-    const blackout = document.createElement('div');
-    blackout.id = 'ctBlackout';
-    document.body.appendChild(blackout);
+    if (document.getElementById('ctLiquidOverlay')) return;
 
     const R = 140;
     const C = 2 * Math.PI * R;
@@ -83,20 +77,20 @@
     const badgeEl = document.getElementById('ctComboBadge');
 
     document.addEventListener('pointerdown', (e) => {
-      const mine = document.getElementById('scr-mine');
-      if (!mine || mine.style.display === 'none') return;
-      if (e.target.closest('button, .ct-pill, .ct-modal, .nav, [class*="nav"]')) return;
+      if (!isMineScreenActive()) return;
+      const coin = findCoinEl();
+      if (!coin || !coin.contains(e.target)) return;
 
       lastTap = Date.now();
       charge = Math.min(100, charge + 0.62);
 
       const tier = getTier(charge);
-      if (tier.mult > 1 && typeof balance !== 'undefined') {
-        const base = typeof tapPower !== 'undefined' ? tapPower : 1;
+      if (tier.mult > 1 && typeof state !== 'undefined') {
+        const base = state.tapPower || 1;
         const extra = Math.round(base * (tier.mult - 1));
         if (extra > 0) {
-          balance += extra;
-          if (typeof updateUI === 'function') updateUI();
+          state.balance += extra;
+          if (typeof renderStats === 'function') renderStats();
         }
       }
 
@@ -111,6 +105,16 @@
     });
 
     setInterval(() => {
+      const activeMine = isMineScreenActive();
+      const coin = findCoinEl();
+
+      if (!activeMine) {
+        charge = 0;
+        lastTier = 1;
+        overlay.classList.remove('show');
+        return;
+      }
+
       const idle = Date.now() - lastTap;
       if (idle > 550 && charge > 0) charge = Math.max(0, charge - 1.4);
 
@@ -120,30 +124,22 @@
       const offset = C - (charge / 100) * C;
       circleEl.style.strokeDashoffset = offset;
 
-      const coin = findCoinEl();
-      const balEl = document.querySelector('#scr-mine .balance, #balance, [id*="bal"]');
-
       if (charge > 6 && coin) {
         const r = coin.getBoundingClientRect();
-        const pad = 18;
-        overlay.style.left = `${r.left - pad}px`;
-        overlay.style.top = `${r.top - pad}px`;
-        overlay.style.width = `${r.width + pad * 2}px`;
-        overlay.style.height = `${r.height + pad * 2}px`;
+        if (r.width > 0 && r.height > 0) {
+          const pad = 18;
+          overlay.style.left = `${r.left - pad}px`;
+          overlay.style.top = `${r.top - pad}px`;
+          overlay.style.width = `${r.width + pad * 2}px`;
+          overlay.style.height = `${r.height + pad * 2}px`;
 
-        blackout.classList.add('active');
-        overlay.classList.add('show');
-        coin.classList.add('ct-focus-top');
-        if (balEl) balEl.classList.add('ct-focus-top');
-
-        badgeEl.innerText = tier.label;
-        badgeEl.style.color = tier.col;
-        badgeEl.style.borderColor = tier.col;
+          overlay.classList.add('show');
+          badgeEl.innerText = tier.label;
+          badgeEl.style.color = tier.col;
+          badgeEl.style.borderColor = tier.col;
+        }
       } else {
-        blackout.classList.remove('active');
         overlay.classList.remove('show');
-        if (coin) coin.classList.remove('ct-focus-top');
-        if (balEl) balEl.classList.remove('ct-focus-top');
       }
     }, 80);
   }

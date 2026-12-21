@@ -88,7 +88,7 @@
       if (e.target.closest('button, .ct-pill, .ct-modal, .nav, [class*="nav"]')) return;
 
       lastTap = Date.now();
-      charge = Math.min(100, charge + 3.2);
+      charge = Math.min(100, charge + 0.62);
 
       const tier = getTier(charge);
       if (tier.mult > 1 && typeof balance !== 'undefined') {
@@ -112,7 +112,7 @@
 
     setInterval(() => {
       const idle = Date.now() - lastTap;
-      if (idle > 950 && charge > 0) charge = Math.max(0, charge - 4.0);
+      if (idle > 550 && charge > 0) charge = Math.max(0, charge - 1.4);
 
       const tier = getTier(charge);
       if (tier.mult < lastTier) lastTier = tier.mult;
@@ -123,7 +123,7 @@
       const coin = findCoinEl();
       const balEl = document.querySelector('#scr-mine .balance, #balance, [id*="bal"]');
 
-      if (charge > 10 && coin) {
+      if (charge > 6 && coin) {
         const r = coin.getBoundingClientRect();
         const pad = 18;
         overlay.style.left = `${r.left - pad}px`;

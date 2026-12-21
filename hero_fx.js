@@ -269,5 +269,48 @@
     }, 4600);
   };
 
+  /* === ЖИВОЙ ПАРАЛЛАКС, ДЫХАНИЕ И ОТКЛИК НА ТАПЫ === */
+  const liveStyle = document.createElement('style');
+  liveStyle.innerHTML = `
+    @keyframes ctHeroBreathe {
+      0%, 100% { transform: scale(1) translateY(0px); }
+      50% { transform: scale(1.045) translateY(-3px); }
+    }
+    @keyframes ctCardFloat {
+      0%, 100% { transform: perspective(900px) rotateY(-4deg) rotateX(2deg) translateY(0px); }
+      50% { transform: perspective(900px) rotateY(4deg) rotateX(-2deg) translateY(-5px); }
+    }
+    @keyframes ctHoloSweep {
+      0% { transform: translateX(-140%) skewX(-22deg); }
+      100% { transform: translateX(240%) skewX(-22deg); }
+    }
+    #scr-mine .coin-inner, #scr-mine .coin, #coinBtn {
+      animation: ctHeroBreathe 3.4s ease-in-out infinite;
+      transition: transform 0.1s ease-out, box-shadow 0.2s;
+    }
+    #ct3DCard {
+      animation: ctCardFloat 4.5s ease-in-out infinite;
+    }
+    #ct3DCard::after {
+      content: ''; position: absolute; inset: 0; width: 55%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+      pointer-events: none; animation: ctHoloSweep 3.8s infinite ease-in-out;
+    }
+  `;
+  document.head.appendChild(liveStyle);
+
+  document.addEventListener('pointerdown', (e) => {
+    const coin = e.target.closest('#scr-mine .coin-inner, #scr-mine .coin, #coinBtn');
+    if (!coin) return;
+    const r = coin.getBoundingClientRect();
+    const dx = ((e.clientX - r.left) / r.width - 0.5) * 18;
+    const dy = ((e.clientY - r.top) / r.height - 0.5) * -18;
+    coin.style.animation = 'none';
+    coin.style.transform = `perspective(500px) scale(0.93) rotateY(${dx}deg) rotateX(${dy}deg)`;
+    setTimeout(() => {
+      coin.style.transform = '';
+      coin.style.animation = 'ctHeroBreathe 3.4s ease-in-out infinite';
+    }, 130);
+  });
 
 })();

@@ -1,4 +1,4 @@
-/* === CYBER TYCOON: КЕЙС + КИНЕМАТОГРАФИЧНЫЙ ВЫХОД ИЗ ТЕНИ === */
+/* === CYBER TYCOON: КЕЙС + УНИКАЛЬНЫЕ ЭФФЕКТЫ ДЛЯ ВСЕХ 8 ГЕРОЕВ === */
 (function() {
   const GLOW = {
     tramp: '#94a3b8', courier: '#38bdf8', mechanic: '#f59e0b',
@@ -30,6 +30,8 @@
     .ct-body{position:absolute;top:44px;left:4px;width:162px;height:96px;background:#090d1a;border:2px solid #334155;border-radius:4px 4px 16px 16px;box-shadow:0 0 35px var(--g);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#64748b;letter-spacing:2px}
     .ct-sil-box{position:relative;width:255px;height:360px;margin:0 auto;animation:ctZoom 3.4s ease-out forwards;-webkit-mask-image:radial-gradient(ellipse 46% 48% at 50% 50%,#000 58%,transparent 96%);mask-image:radial-gradient(ellipse 46% 48% at 50% 50%,#000 58%,transparent 96%)}
     @keyframes ctZoom{0%{transform:scale(.85);opacity:0}25%{opacity:1}100%{transform:scale(1.06);opacity:1}}
+    .ct-scan{position:absolute;left:0;right:0;height:3px;background:#94a3b8;box-shadow:0 0 16px #fff;animation:ctScan 1.5s infinite alternate ease-in-out}
+    @keyframes ctScan{0%{top:8%}100%{top:90%}}
   `;
   document.head.appendChild(st);
 
@@ -57,24 +59,38 @@
     }, 1500);
 
     setTimeout(() => {
-      let eyes = '';
-      if (id === 'robodog') eyes = `<div id="ctEyes" style="opacity:0;transition:opacity .4s;position:absolute;top:37%;left:54%;width:9px;height:9px;border-radius:50%;background:#ff1e1e;box-shadow:0 0 16px #ff0000"></div>`;
-      if (id === 'cybertron') eyes = `<div id="ctEyes" style="opacity:0;transition:opacity .4s;position:absolute;top:27%;left:0;right:0;display:flex;justify-content:center;gap:22px"><div style="width:16px;height:4px;background:#ff1e1e;box-shadow:0 0 18px #ff0000;transform:rotate(12deg)"></div><div style="width:16px;height:4px;background:#ff1e1e;box-shadow:0 0 18px #ff0000;transform:rotate(-12deg)"></div></div>`;
+      let extra = '';
+      if (id === 'tramp') extra = `<div class="ct-scan"></div>`;
+      if (id === 'robodog') extra = `<div id="ctEyes" style="opacity:0;transition:opacity .4s;position:absolute;top:37%;left:54%;width:9px;height:9px;border-radius:50%;background:#ff1e1e;box-shadow:0 0 16px #ff0000"></div>`;
+      if (id === 'cybertron') extra = `<div id="ctEyes" style="opacity:0;transition:opacity .4s;position:absolute;top:27%;left:0;right:0;display:flex;justify-content:center;gap:22px"><div style="width:16px;height:4px;background:#ff1e1e;box-shadow:0 0 18px #ff0000;transform:rotate(12deg)"></div><div style="width:16px;height:4px;background:#ff1e1e;box-shadow:0 0 18px #ff0000;transform:rotate(-12deg)"></div></div>`;
 
-      stage.innerHTML = `<div class="ct-sil-box"><img id="ctArt" src="${IMGS[id]}" style="width:100%;height:100%;object-fit:cover;filter:brightness(.05) contrast(3.2) drop-shadow(0 0 18px ${g});transition:filter .7s">${eyes}</div><div style="color:${g};font-size:11px;letter-spacing:3px;margin-top:10px;font-weight:900">${TITLES[id] || ''}</div>`;
+      stage.innerHTML = `<div class="ct-sil-box"><img id="ctArt" src="${IMGS[id]}" style="width:100%;height:100%;object-fit:cover;filter:brightness(.05) contrast(3.2) drop-shadow(0 0 18px ${g});transition:filter .7s">${extra}</div><div style="color:${g};font-size:11px;letter-spacing:3px;margin-top:10px;font-weight:900">${TITLES[id] || ''}</div>`;
 
-      const pts = Array.from({ length: 45 }, () => ({
+      const pts = Array.from({ length: 48 }, () => ({
         x: Math.random() * cvs.width, y: Math.random() * cvs.height,
-        vx: (Math.random() - 0.5) * 1.5, vy: id === 'dragon' ? 14 : (id === 'neko' ? 1.8 : -1.2),
+        vx: id === 'mechanic' ? (Math.random() - 0.5) * 6 : (Math.random() - 0.5) * 1.6,
+        vy: id === 'dragon' ? 15 : (id === 'hacker' ? 7 : (id === 'neko' ? 1.8 : -1.2)),
         r: id === 'cybertron' ? 50 + Math.random() * 50 : 3 + Math.random() * 4, rot: Math.random() * 6
       }));
 
-      let raf;
+      let raf, flash = 0;
       const loop = () => {
         ctx.clearRect(0, 0, cvs.width, cvs.height);
+        if (flash > 0.01) { ctx.fillStyle = `rgba(255,255,255,${flash})`; ctx.fillRect(0, 0, cvs.width, cvs.height); flash *= 0.82; }
+        if (id === 'courier' && Math.random() < 0.2) {
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath();
+          let lx = Math.random() * cvs.width, ly = 0; ctx.moveTo(lx, ly);
+          while (ly < cvs.height) { lx += (Math.random() - 0.5) * 70; ly += 45; ctx.lineTo(lx, ly); }
+          ctx.stroke();
+        }
+        if (id === 'robodog') {
+          ctx.strokeStyle = 'rgba(239,68,68,0.35)'; ctx.lineWidth = 1.5; ctx.beginPath();
+          ctx.moveTo(0, cvs.height * 0.42); ctx.lineTo(cvs.width, cvs.height * 0.42); ctx.stroke();
+        }
         pts.forEach(p => {
           p.x += p.vx; p.y += p.vy; p.rot += 0.04;
-          if (p.y > cvs.height + 50) p.y = -30;
+          if (id === 'mechanic') p.vy += 0.25;
+          if (p.y > cvs.height + 50) { p.y = -30; if (id === 'mechanic') p.vy = -4 - Math.random() * 5; }
           if (p.y < -60) p.y = cvs.height + 30;
           if (id === 'cybertron') {
             const gr = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, p.r);
@@ -85,6 +101,8 @@
             ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.ellipse(0, 0, 6, 3, 0, 0, 6.28); ctx.fill(); ctx.restore();
           } else if (id === 'dragon') {
             ctx.strokeStyle = 'rgba(226,232,240,0.4)'; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 3, p.y + 16); ctx.stroke();
+          } else if (id === 'hacker') {
+            ctx.fillStyle = '#00f0ff'; ctx.font = '12px monospace'; ctx.fillText(Math.random() > 0.5 ? '1' : '0', p.x, p.y);
           } else {
             ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, 6.28); ctx.fill();
           }
@@ -93,13 +111,14 @@
       };
       loop();
 
-      setTimeout(() => { const a = document.getElementById('ctArt'); if (a) a.style.filter = `brightness(.22) contrast(2.2) drop-shadow(0 0 22px ${g})`; }, 700);
+      setTimeout(() => { const a = document.getElementById('ctArt'); if (a) a.style.filter = `brightness(.22) contrast(2.2) drop-shadow(0 0 22px ${g})`; if (id === 'dragon') flash = 0.6; }, 700);
       setTimeout(() => {
         const a = document.getElementById('ctArt'), e = document.getElementById('ctEyes');
         if (a) a.style.filter = `brightness(.55) contrast(1.5) drop-shadow(0 0 26px ${g})`;
         if (e) e.style.opacity = '1';
+        if (id === 'dragon') flash = 0.85;
       }, 1800);
-      setTimeout(() => { const a = document.getElementById('ctArt'); if (a) a.style.filter = `brightness(1) contrast(1.1) drop-shadow(0 0 30px ${g})`; }, 2700);
+      setTimeout(() => { const a = document.getElementById('ctArt'); if (a) a.style.filter = `brightness(1) contrast(1.1) drop-shadow(0 0 30px ${g})`; flash = 0.8; }, 2700);
       setTimeout(() => { cancelAnimationFrame(raf); ov.style.display = 'none'; onDone(); }, 3500);
     }, 2200);
   };
